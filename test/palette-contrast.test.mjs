@@ -14,12 +14,28 @@
 // so every figure in those two readings is arithmetic over `themePalette` and
 // runs on every change instead of when an agent passes through.
 //
-// **What is asserted here is a pinning and not a floor.** Two of the inks the
-// renderer writes text in sit under 3:1 against the dark backdrop, and both are
-// deliberate - see TEXT_CONTRAST below, which says which and why. A figure that
-// moves is what fails, so a re-inking that takes an ink somewhere nobody meant
-// is named with both numbers rather than passing because it is still above some
-// threshold.
+// **What is asserted here is mostly a pinning and never a floor.** Two of the
+// inks the renderer writes text in sit under 3:1 against the dark backdrop, and
+// both are deliberate - see TEXT_CONTRAST below, which says which and why. A
+// figure that moves is what fails, so a re-inking that takes an ink somewhere
+// nobody meant is named with both numbers rather than passing because it is
+// still above some threshold.
+//
+// The two cases that are not pinnings are orderings, and both are written as
+// ramps for the same reason a floor would be useless: the depth ramp climbs far
+// to near over every arrangement of the pulse, and the pause overlay's label
+// outranks its own hint on both rungs of its pulse. Each reports which pair or
+// which rung collapsed. A threshold either of them could have been written
+// against would have admitted the state it was written to reject.
+//
+// What the file holds, in one list, because two comments in the page used to
+// claim more than this and one claimed it of the wrong build: the four depth
+// bands against the backdrop and their ordering, the tightest band-to-band pair,
+// the far-to-near span, every ink the renderer writes text in against the paper
+// of each scheme, the pause overlay's two rows against each other, and the CRT
+// overlay's two alphas and its period. The bands are weighed in dark alone,
+// which is the scheme index.html publishes them in; the text inks and the pause
+// rows are weighed in both.
 //
 // **The CRT overlay's composite is out of scope, and that is a finding rather
 // than a gap.** `#crt` is CSS over the canvas, so the two alphas are read off
@@ -238,6 +254,35 @@ const TIGHTEST_RAMP_PAIR = { ratio: 1.093, bands: '1/2' };
  */
 const FAR_TO_NEAR = { low: 181.5, high: 1223.3 };
 
+/**
+ * Each band against the backdrop, as the range its own two inks span.
+ *
+ * index.html's comment above the ramp publishes these four ranges, and until
+ * 0.16.12 nothing held them. The two figures above are the tightest band-to-band
+ * pair and the far-to-near span, so six of the eight numbers that comment states
+ * about the bands were asserted nowhere - while the comment closed by saying
+ * this file held all of it. They cost the same `over()` and `contrast()` the rest
+ * of the file is built from, so they are pinned rather than the sentence being
+ * narrowed.
+ *
+ * Pinning them moved one figure. Band 1's brighter ink is BLUE at a quarter of a
+ * cell, which is 1.0349:1 and reads 1.03 at two places, where the comment
+ * published 1.04 - the same 1.04:1 the browser pass read off the band means
+ * three sentences later in the same comment. Two figures about two different
+ * things, one of them rounded into the other.
+ *
+ * Dark only, because dark is what the comment publishes. The light scheme's
+ * bands cannot be weighed by the assertion above at all: the paper is light, so
+ * a nearer band is darker rather than brighter, and every figure the ramp is
+ * read for would have to be inverted first.
+ */
+const BAND_BACKDROP = [
+  { low: 1.01, high: 1.03 },
+  { low: 1.13, high: 1.76 },
+  { low: 2.7, high: 4.4 },
+  { low: 7.33, high: 17.13 },
+];
+
 test('the tunnel depth ramp climbs far to near on every pulse arrangement', () => {
   // The ordering is what the ramp is for, and it holds on all sixteen: the
   // dimmest a band can be is still brighter than the brightest the band behind
@@ -294,6 +339,26 @@ test('the tunnel depth ramp climbs far to near on every pulse arrangement', () =
   assert.ok(221 > span.low && 221 < span.high,
     `the 221x the browser pass re-derived from its band means sits outside ${span.low} to `
     + `${span.high}, so one of the two readings is of something other than this ramp`);
+
+  // Then each band against the backdrop, as the range its own two inks span.
+  // Read off the pairs the page writes rather than off the sixteen arrangements:
+  // a band's range is a property of that band, and an arrangement only ever
+  // carries one of its two inks. Asserted band by band so the message names the
+  // one that moved rather than printing four ranges and leaving the reader to
+  // find it.
+  bands.forEach(({ coverage, inks }, at) => {
+    const read = inks.map((ink) => contrast(over(palette[browser.C[ink]], paper, coverage), paper));
+    const range = {
+      low: Number(Math.min(...read).toFixed(2)),
+      high: Number(Math.max(...read).toFixed(2)),
+    };
+    assert.deepEqual(range, BAND_BACKDROP[at],
+      `band ${at + 1}, drawn in ${inks.join(' or ')} at ${coverage} of a cell, now runs `
+      + `${range.low}:1 to ${range.high}:1 against the ${paper} backdrop, where index.html's `
+      + `comment above the ramp publishes ${BAND_BACKDROP[at].low}:1 to `
+      + `${BAND_BACKDROP[at].high}:1 - the comment and this range are one reading written in `
+      + 'two places');
+  });
 });
 
 // ----- The text inks -----
@@ -355,14 +420,27 @@ function textInks() {
  * every re-inking anyone would make by accident; the figures catch one and name
  * both numbers.
  *
- * **GRAY at 2.82:1 dark is deliberate, and narrower than it was.** Until
- * 0.16.11 it drew the footer's control hint row and the pause overlay's `P to
- * resume` - the two rows on screen that tell a player which keys to press - and
- * both moved to WHITE, at 9.04:1 dark and 7.85:1 light. What GRAY still draws is
- * quiet by design and carries no instruction: the spent cells of the shield bar,
- * the fading end of a particle, the ghost ship, an unselected menu row beside a
- * cyan selected one, an eliminated pilot's name in the versus standings. Light
- * mode's 3.06:1 clears the floor by a hundredth.
+ * **GRAY at 2.82:1 dark is deliberate, and narrower than it was.** 0.16.11 took
+ * the footer's control hint row and the pause overlay's `P to resume` off it, to
+ * WHITE at 9.04:1 dark and 7.85:1 light, and said in four places that those were
+ * all the screen text telling a player which keys to press. Two more sites were:
+ * each versus half's own key legend row, which `drawVersus` lays down itself
+ * rather than calling `drawFooter`, and the title screen's key list, where
+ * `BRIGHT_CYAN` carried the key names and `GRAY` carried the half of each line
+ * saying what the key does. 0.16.12 moved both, in both builds. **Now** GRAY
+ * carries no instruction, and what it draws is quiet by design: the spent cells
+ * of the shield bar, the fading end of a particle, the ghost ship, an unselected
+ * menu row beside a cyan selected one, the detail-tier badge, an eliminated
+ * pilot's name in the versus standings. Light mode's 3.06:1 clears the floor by
+ * a hundredth.
+ *
+ * **YELLOW has no row here, because nothing writes text in it.** It drew the
+ * pause label's dim rung at 4.01:1 until 0.16.12, against a hint that had gone
+ * to WHITE at 9.04:1 the version before - so for 37.5% of every pulse the hint
+ * outshouted the label it belongs to. The rung moved to BRIGHT_WHITE, index 3 is
+ * drawn nowhere in either build now, and its figure went with it rather than
+ * being left standing for a drawing site that is gone. The set assertion below
+ * is what makes that a decision rather than a drift.
  *
  * DESIGN_LANGUAGE.md reached both of those figures first, for the documentation
  * site: it rules GRAY out of carrying text there at 2.82:1 and LIGHT_INK[8] out
@@ -393,7 +471,6 @@ const TEXT_CONTRAST = {
     MAGENTA: 3.29,
     RED: 2.71,
     WHITE: 9.04,
-    YELLOW: 4.01,
   },
   light: {
     BRIGHT_CYAN: 12.1,
@@ -408,7 +485,6 @@ const TEXT_CONTRAST = {
     MAGENTA: 10.02,
     RED: 8.3,
     WHITE: 7.85,
-    YELLOW: 6.27,
   },
 };
 
@@ -437,6 +513,84 @@ test('every ink the renderer writes text in is held to its own contrast figure',
         + "WHITE's figures are quoted in index.html, src/render.ts and DESIGN_LANGUAGE.md "
         + 'as well as here'
       );
+    }
+  }
+});
+
+// ----- The pause overlay's two rows -----
+
+/**
+ * The pause overlay's label and its hint, read off the two calls that draw them:
+ * the two inks the label's pulse picks between, and the one ink the hint is
+ * written in.
+ *
+ * Read rather than restated, for the reason `tunnelBands` is. The figures below
+ * are about a relationship between two drawing sites, so a re-ink at either site
+ * is the thing this case exists to catch, and a restated ink would go on
+ * reporting about a box the page no longer draws.
+ */
+function pauseRows() {
+  const code = pageCode();
+  const label = code.match(
+    /putStringCenter\(boxY\+1,label,pulse>[\d.]+\?C\.([A-Z_]+):C\.([A-Z_]+),C\.BLACK\)/
+  );
+  assert.ok(label,
+    "drawPauseOverlay no longer writes its label as one putStringCenter picking between two "
+    + 'inks on the pulse, so the two rungs this case walks are not there to walk - the figures '
+    + 'want taking again against whatever shape replaced it');
+  const hint = code.match(/putStringCenter\(boxY\+3,hint,C\.([A-Z_]+),C\.BLACK\)/);
+  assert.ok(hint,
+    'drawPauseOverlay no longer writes its hint as one putStringCenter in a named ink, so '
+    + 'there is nothing for the label to be ranked against');
+  return { rungs: [label[1], label[2]], hint: hint[1] };
+}
+
+/**
+ * The label outranks its hint on both rungs of the pulse, which is a ramp rather
+ * than a floor.
+ *
+ * This is the half of 0.16.11 that was left inverted. Moving the hint off GRAY
+ * at 2.82:1 to WHITE at 9.04:1 put it above the label's own dim rung - YELLOW at
+ * 4.01:1 - so the label was the quieter of the two for the part of every pulse
+ * that `sin(uiTime * 3) * 0.5 + 0.5 > 0.3` is false over. A browser pass counted
+ * that off painted frames rather than taking it from the sine: 150 of 400 frames
+ * at 60.1fps, 37.5% of the cycle in unbroken spans of 0.77s, against the sine's
+ * own 36.9%. In the dim half the hint read 2.18x the label's stroke contrast and
+ * 2.54x its light per cell, and light mode inverted the same way and narrower,
+ * 8.40:1 against 8.93:1.
+ *
+ * Written as a ramp because that is what the relationship is: the label is meant
+ * to be the louder of the two, and both rungs clearing the hint is the whole
+ * claim. A floor would admit the state this case was written to reject, since
+ * YELLOW's 4.01:1 clears every floor worth writing. 0.16.12 moved the dim rung
+ * to BRIGHT_WHITE, which is the pair `[ NEW BEST ]` already blinks on.
+ *
+ * Both schemes, because the inversion was in both. What is not asserted is the
+ * box's BRIGHT_CYAN border: it still frames the pair rather than being outshone,
+ * 16.52:1 dark and 11.51:1 light as the browser composited it and the most total
+ * ink of the three either way, but that is a reading of a drawn box and not a
+ * ratio between two inks.
+ */
+test("the pause overlay's label outranks its hint on both rungs of the pulse", () => {
+  const { rungs, hint } = pauseRows();
+
+  for (const scheme of ['dark', 'light']) {
+    const palette = browser.themePalette(scheme);
+    const paper = browser.THEME_BG[scheme];
+
+    const hintHex = palette[browser.C[hint]];
+    assert.ok(hintHex, `the hint is drawn in C.${hint}, which the palette has no entry for`);
+    const floor = contrast(hintHex, paper);
+
+    for (const rung of rungs) {
+      const hex = palette[browser.C[rung]];
+      assert.ok(hex, `the label is drawn in C.${rung}, which the palette has no entry for`);
+      const read = contrast(hex, paper);
+      assert.ok(read >= floor,
+        `${scheme}: the label's ${rung} rung reads ${read.toFixed(2)}:1 against the ${paper} `
+        + `paper where its own hint in ${hint} reads ${floor.toFixed(2)}:1, so for the part of `
+        + 'every pulse that rung is up the hint is the louder of the two - the label is the '
+        + 'louder by design, and whichever ink moved, one of the two wants moving back');
     }
   }
 });

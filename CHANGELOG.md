@@ -1,6 +1,179 @@
 # Changelog
 
-> 23 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 24 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.12] - 2026-11-29
+
+### Fixed
+
+- **The pause label was the quieter of the two rows in its own box for 37.5% of
+  every pulse.** 0.16.11 moved `drawPauseOverlay`'s `P to resume` off `GRAY` at
+  2.82:1 to `WHITE` at **9.04:1**, and left the label it belongs to pulsing
+  between `BRIGHT_YELLOW` at 19.69:1 and `YELLOW` at **4.01:1** - so for the
+  half of each pulse the dim rung was up, the hint outshouted the label. A
+  browser pass counted that off painted frames rather than taking it from the
+  sine: 150 of 400 frames at 60.1fps, **37.5%** of the cycle in unbroken spans
+  of **0.77s**, against the sine's own 36.9%, with the hint reading 2.18x the
+  label's stroke contrast and 2.54x its light per cell. `GRAY`'s 2.82:1 had sat
+  under the dim rung, so the ordering had held through the whole pulse until the
+  hint moved. Light mode inverted the same way and narrower, 8.40:1 against
+  8.93:1. The dim rung was the cheaper of the two ends to move - `YELLOW` was
+  the only thing in the box under the hint - so it is `BRIGHT_WHITE` at 21:1
+  dark and 16.98:1 light, which keeps a pulse rather than flattening the label
+  to one ink and is the pair `[ NEW BEST ]` already blinks on. Yellow stays the
+  label's colour for 63.1% of the cycle. The box's `BRIGHT_CYAN` border still
+  frames the pair rather than being outshone. Index 3 is now drawn nowhere in
+  either build, the way four of the five neons are, and is left as the pair it
+  was derived as. Both builds.
+- **Two more rows of instruction text were still drawn at 2.82:1, and four
+  places said there were none.** 0.16.11's note already named them; this moves
+  them. Each versus half's own key legend row, which `drawVersus` lays down
+  itself rather than calling `drawFooter` and which `versusHintRow`'s docstring
+  calls the rule the footer's own forms follow - the one mode where it is the
+  only control legend on screen, since it is laid over the hint row
+  `drawFooter` itself drew into the half. And the title
+  screen's key list, where `BRIGHT_CYAN` carried the key names at 17.13:1 and
+  `GRAY` carried the half of each line saying what the key does, plus the
+  undivided `Dodge obstacles / Collect energy orbs / Survive!` row, on the one
+  screen a player meets before pressing anything. Both are `WHITE` now, and the
+  keys stay the louder half of each line, 17.13:1 against 9.04:1 dark and
+  12.1:1 against 7.85:1 light. `GRAY` carries no instruction anywhere, which is
+  what the sentence in `index.html`, `src/render.ts` and
+  `test/palette-contrast.test.mjs` had been claiming for a version; all three
+  now name what it is actually left on - the spent cells of the shield bar, the
+  fading end of a particle, the ghost ship, an unselected menu row beside a cyan
+  selected one, the detail-tier badge, an eliminated pilot's name in the versus
+  standings.
+- **The record said nothing calls the gamepad poll, and three cases call it and
+  read back what it returns.** `index.html` had "The polling is below the canvas
+  marker, so nothing calls it either" and `docs/development.html` had "The
+  polling itself is below the marker, so no case calls it either", the latter
+  under a paragraph opening on "the one input path nothing here reaches at all".
+  `pollGamepads` runs inside the frame loop, `loadBrowserPage` evaluates the
+  whole script, and `test/browser-wiring.test.mjs` drives it three times - a
+  pad's A button firing pilot 1 in a round and nobody else, taking the rematch
+  on a settled round, and launching a run from the title screen - each setting
+  the stub's pad table, which `navigator.getGamepads` is answered from, so the
+  `typeof` guard passes and the key the A button went down on is read off the
+  result. What is uncovered is the device and not the call, and both places now
+  say so: three readings are taken on the Gamepad API's word, that a pad reports
+  `mapping: 'standard'` at all, that its left stick lands on the axes
+  `PAD_STICK_X` and `PAD_STICK_Y` name, and that a pad appears in
+  `getGamepads()` at all without a person pressing a button on it. The narrower
+  claim the same docstring made four lines earlier - that no run of the suite
+  has executed this against hardware - was the true one all along.
+- **Four comments told a reader `test/palette-contrast.test.mjs` pinned figures
+  it did not pin, and one pointed at the wrong build.** The ramp comments in
+  both builds closed on "Every figure above is arithmetic over `themePalette`,
+  and `test/palette-contrast.test.mjs` holds all of it" while the file asserted
+  the tightest band-to-band pair and the far-to-near span and nothing else about
+  the ramp - so the four bands' ranges against the backdrop, six of the eight
+  numbers those comments state, were held nowhere. They are pinned now rather
+  than the sentence being narrowed, since they cost the same `over()` and
+  `contrast()` the file is already built from. That moved one published figure:
+  band 1's brighter ink is `BLUE` at a quarter of a cell, **1.03:1** and not the
+  1.04:1 both comments carried, which was the browser pass's band-mean reading
+  from three sentences later rounded into the arithmetic one. The two hint-row
+  comments closed on "holds every figure above against `themePalette`, in both
+  schemes" where the figures above them include the CRT composite at 2.38:1,
+  2.12:1 and 1.64:1, which that file's own header says it deliberately does not
+  assert; those are now published and named as unpinned, on the same terms as
+  the composite. And `src/render.ts` was sending a reader to a case about the
+  other build: it reads `themePalette` and `THEME_BG` out of `index.html`, `src/`
+  has neither and no light scheme, and nothing in the suite weighs a terminal's
+  inks because they are the emulator's. Every ratio in that file now says whose
+  palette it is.
+- **The tunnel wall's thickness cue had two tiers and an expression that read as
+  three.** `const thickness = max(1, floor(t * 3))`: `t` is
+  `(row - gameTop) / gameH` over `row < gameBottom`, so it never reaches 1,
+  `floor(t * 3)` never reaches 3, and `max(1, ...)` folded 0 and 1 together.
+  Counted over 150 frames at 1400x900, every row from 3 to 32 drew 1 cell per
+  side and every row from 33 to 46 drew 2, with **no row anywhere drawing 3** -
+  one step, at t = 2/3, which is not one of the glyph ramp's own boundaries at
+  0.2, 0.5 and 0.8. Two tiers were kept and the expression now says two, drawing
+  exactly what it drew before: the three-tier form steps at 1/3 and 2/3, which
+  disagrees with the ramp as well, and a third cell per side takes two more
+  columns out of the visible corridor at the mouth, so taking it wants eyes on a
+  screen. `tunnelSpan` is untouched - that is what the ship is held between, and
+  this is the drawing outside it. Both builds, with the two tiers and the row
+  the step lands on now pinned in `test/warp.test.mjs`.
+- **Two sentences above the depth ramp were arguments wearing a reading's
+  clothes, and both are written out.** The comment rested the decision to leave
+  the two far bands alone on the far pair being "below the contrast at which a
+  difference can be seen" and the far end "fading into the dark, which is what
+  aerial perspective looks like". Both were taken on a frozen browser frame this
+  turn - a paused run stops `state.time` and `state.distance`, so the pulse holds
+  its phase and a screenshot is the frame its glyph list was read off - and
+  neither holds. **The far pair is not invisible**: with both bands on `BLUE`, so
+  that only coverage separates them, the whole-cell mean goes `0,0,23.5` for
+  `U+2591`'s quarter to `0,0,48.9` for `U+2592`'s half with `#crt` off - the blue
+  channel doubles, at **dE76 20.43** and dL\* 1.42 - and `0,0,19.4` to `0,0,40.8`
+  with the overlay up, dE76 16.65. WCAG's **1.0311:1** for that same pair is the
+  figure that misleads, its own +0.05 flare term being a hundred times the light
+  being compared, and the boundary is a straight horizontal line across the width
+  of the screen at one row. Whether a person sees it turns on the display's black
+  level, which is why it is recorded as a reading and not a verdict. **The far
+  end does not fade; it stops**: every row of band 1 reads the same whole-cell
+  mean with the overlay off, dE76 **0.00** end to end and between any two
+  neighbours, and with it up the band runs `0,0,18` to `0,0,20`, dE76 0.96,
+  under a just-noticeable difference and supplied by the vignette rather than by
+  the ramp. What band 1 meets above it is the HUD shield bar, dE76 104 with the
+  overlay up and 127 with it off. The ramp itself is unchanged, and what survives
+  of the decision is where the recession actually comes from: the walls taper
+  from 7 columns to 135, the ring ends run 12.75:1 against the backdrop over 10
+  rows a frame, and the one large ink step is at t=0.5, +419% Weber. A warp
+  removes the closeness outright, the tightest band-1-against-band-2 instant
+  reading 1.2794:1 where the blue ramp is 1:1. The two repairs the comment
+  already listed are joined by a third the figures had hidden: the far band's own
+  termination against the shield bar is what a player meets at the top of the
+  corridor, so a decision about the far end is partly a decision about that
+  boundary.
+- **The hint row's hue argument was a third as strong on paper, and every figure
+  behind it had been the dark scheme's.** `drawFooter`'s comment gave up the
+  hierarchy to legibility and argued the HUD recovers it through hue, "being
+  cyan". In dark that holds and now carries its figures: this row is 6.38:1 with
+  the overlay up against the HUD score row's 7.45:1, half its light per cell,
+  and the HUD's cyan reaches the screen at `85,255,255`, 170 of chroma, against
+  `WHITE`'s 0. On paper neither half holds. Read at 1400x900 with `#crt` up as
+  the darkest pixel of a cell against its own 90th-percentile paper, the hint row
+  is **7.62:1** and the HUD score row **7.48:1** - the hint row louder by stroke,
+  1.02x, by ink per cell, 1.36x, and by the whole element, 1403 against 717 -
+  while with the overlay down the order comes back, 7.85:1 against 13.53:1. The
+  vignette is what decides it: a function of distance from the screen centre, it
+  keeps **67%** of the centred hint row's ink and **24.5%** of the corner-set
+  `SPD` strip's. The hue argument is thinner too, the HUD's `#00565f` reaching
+  the screen at `0,19,21`, 21 of chroma, against the hint row's `43,43,48` at 5.
+  Recorded rather than re-inked, and the reason is stated beside it: nothing here
+  is under a floor, every row named clears 3:1 in both schemes with the overlay
+  up, so this is a hierarchy figure and not a legibility one - and a light answer
+  would have to move `LIGHT_INK`, re-inking every text site `WHITE` draws and
+  getting past `no two inks the game draws sit closer than MIN_INK_SEPARATION`,
+  to correct an ordering the vignette's geometry produces.
+
+### Added
+
+- **Three cases, two files.** `test/palette-contrast.test.mjs` gains **the pause
+  overlay's label against its own hint**: both inks the label's pulse picks
+  between and the one ink the hint is written in are read off the two
+  `putStringCenter` calls rather than restated, and each rung is asserted at or
+  above the hint's own contrast in both schemes, with the message naming the rung
+  that collapsed. Written as a ramp and not a floor for the same reason the depth
+  ramp's case is: `YELLOW`'s 4.01:1 clears every floor worth writing, so a
+  threshold would have admitted exactly the state the case exists to reject. It
+  also gains **each band against the backdrop**, as the range its own two inks
+  span, asserted band by band so the message names the one that moved; dark
+  alone, since on paper a nearer band is darker rather than brighter and every
+  figure would have to be inverted first. `test/warp.test.mjs` gains **the wall's
+  two thickness tiers**, counted by walking outward from `tunnelSpan` over
+  `WALL_CHARS` - a ring row has its one wall cell taken by the ring end at
+  `tunnelSpan`'s own column, which is the wall still being drawn there and not a
+  thinner wall - with the distinct tier count held to 1 and 2 and every row's
+  count held to the side of t = 2/3 it falls on. Both builds, which is what
+  caught a three-tier form in one build while the other stayed at two. `YELLOW`
+  leaves `TEXT_CONTRAST` in the same turn, since nothing writes text in it any
+  more and a figure left standing for a drawing site that is gone is a figure
+  about nothing; the set assertion in both directions is what makes that a
+  decision rather than a drift.
 
 ## [1.0.0-alpha.0.16.11] - 2026-11-28
 
@@ -5137,67 +5310,3 @@
   paragraph to gain emphasis would have been reported as missing from a page
   carrying it. Identifiers survive: a marker only opens emphasis where a word
   character does not run into it, so `THEME_BG` and `snake_case` are left whole.
-
-## [0.7.5-alpha] - 2026-09-29
-
-### Fixed
-
-- The documentation site's nav switched to its wide layout 90px before that
-  layout fitted. The wide row of eight entries does not wrap and is 951px wide,
-  measured in chromium, but the switch happened at 861px - so between 861px and
-  950px the Reference group was painted past the right edge of the screen, 17.8%
-  of it visible at 861px and 9.4% with the list open. Nothing could reach it:
-  `.nav` is `position: fixed`, so the overflow never reached the document and
-  there was no horizontal scrollbar at any of those widths, and keyboard focus
-  landed on a control the browser cannot scroll into view. Four of the site's ten
-  pages had no usable route in that band. The breakpoint now sits where the row
-  fits - `max-width: 950px` in the stylesheet, `min-width: 951px` in
-  `docs/assets/docs.js` - and the 90px band goes to the narrow layout, which
-  stacks the entries and was already verified across it.
-- `DESIGN_LANGUAGE.md` said one rule read the spacing scale's 64px step. Two did:
-  the scroll offset for an in-page anchor at `:64` of the stylesheet as it stood,
-  and the page frame's top padding at `:151`. The changelog entry for the same
-  removal said two, so the two records of it could not both be read as written,
-  and the design file is the one the stylesheet's own header points at as the
-  record of where each value came from. It now names both.
-
-### Added
-
-- A check in `test/docs-site.test.mjs` that the two halves of the layout
-  breakpoint name adjacent pixel values. It is carried in two files in two
-  syntaxes - a `max-width` media query and a `matchMedia('(min-width: ...)')` -
-  and out of step in either direction the script and the stylesheet disagree
-  about which layout is showing. It does not catch the row outgrowing the
-  breakpoint, which needs font metrics; that limit is recorded in the test, and a
-  browser is still the only thing that measures the row.
-- A check that a page published from a repository file carries every prose
-  paragraph of that file. `docs/project-structure.html` calls two of its pages
-  "X.md as a page" and nothing compared either pair, so an edit to the file that
-  missed the page was silent - and it was missed on two consecutive runs in the
-  same paragraph of `CHEATSHEET.md`. The pairing is read off that listing rather
-  than named in the test, so a third file published as a page is covered without
-  a second edit. Prose only, and one direction only: tables and fenced blocks are
-  reformatted on their way to a page, and the pages carry a nav and a pager the
-  files have no equivalent of.
-
-### Changed
-
-- The bar's height check walks every direct child of `.nav-bar` and takes the
-  tallest, in both layouts, rather than reading the menu column and calling it
-  the bar. The check was named for the bar and answered for one child out of
-  three: adding `padding: var(--s3) 0` to `.brand` took its box to 50.40px, past
-  the menu link's 42px, and drew a 68.40px bar against the 60px `--bar` declared
-  with the whole suite green. The walk is checked against the markup, so a fourth
-  child added to the bar fails rather than being left out of the maximum, and the
-  narrow layout's `--bar` is now covered by the same walk against the MENU
-  button - a figure a browser had been the only thing to see.
-- `.brand` and `.nav-toggle` state their own line box, the way `.menu a` and
-  `.has-sub > button` already do. Both are children of the bar, so both decide
-  its height, and `.brand` was deciding it off the body's 1.65 ratio against a
-  16px base - 26.40px that no token named. The brand's ship is sized from `--s5`
-  for the same reason, so the mark and the text beside it are one height.
-- The narrow layout's `--bar` is written as the terms it is made of rather than as
-  `--s7` plus 2px. The sum is the same 50px, but `--s7` folded the MENU button's
-  own box together with the bar's padding into one token that named neither, so a
-  change to `--s2` moved the wide `--bar` and left the narrow one declaring a
-  height nothing drew.

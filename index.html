@@ -329,7 +329,12 @@ const LIGHT_INK={
   1:'#8f1212',9:'#5a0909',
   // The distance readout, the roll wings and the boost lines.
   5:'#6b0f63',13:'#3d0839',
-  // The pause label and the mute indicator.
+  // The pause label and the mute indicator. 11 carries both: the label's bright
+  // rung and the ' MUTED ' flag. 3 is drawn nowhere in either build since
+  // 0.16.12, when the label's dim rung moved off it to stay above its own hint -
+  // drawPauseOverlay says why. Left as the pair it was derived as, the way the
+  // four undrawn neons below are, rather than retuned for a site that no longer
+  // exists; on paper it is 6.27:1 against 11's 11.22:1.
   3:'#6e5600',11:'#403200',
   // The named neons. One of the five is drawn, and that one is a rung of a ramp
   // rather than a colour on its own: WARP_WALLS carries the tunnel's BLUE band
@@ -2898,17 +2903,36 @@ function drawTunnel(screen,state,gameTop,gameBottom){
   for(let row=gameTop;row<gameBottom;row++){
     const t=(row-gameTop)/gameH;
     const {left:leftWall,right:rightWall}=tunnelSpan(row,gameTop,gameBottom,w);
-    const thickness=max(1,floor(t*3));
+    // Wall thickness, which is a two-tier cue rather than the three it reads
+    // like. t is (row-gameTop)/gameH over row < gameBottom, so it never reaches
+    // 1 and floor(t*3) never reaches 3: max(1,floor(t*3)) gave 0, 1 and 2 with
+    // the first two folded together, which is one step at t=2/3 and not two.
+    // Counted over 150 frames at 1400x900, every row from 3 to 32 drew 1 cell
+    // per side and every row from 33 to 46 drew 2, with no row anywhere drawing
+    // 3. Written below as the two tiers it is, drawing exactly what it drew
+    // before - 2/3 rather than 0.667 because the fraction is where the old
+    // expression stepped and a rounded decimal moves the step by a row.
+    //
+    // Two tiers were kept rather than repaired into three. 1+floor(t*3) is the
+    // three-tier form and steps at 1/3 and 2/3, neither of which is one of the
+    // glyph ramp's own boundaries at 0.2, 0.5 and 0.8 either, so the choice is
+    // between two tiers and three steps that still disagree with the ramp - and
+    // a third cell per side takes two more columns out of the visible corridor
+    // at the mouth, which wants eyes on a screen rather than a figure. Nothing
+    // here touches tunnelSpan, which is what the ship is held between; this is
+    // the drawing outside it. test/warp.test.mjs pins the two tiers and the row
+    // the step lands on.
+    const thickness=t<2/3?1:2;
     let wallChar,wallColor;
     const pulse=sin(state.time*3+row*0.15)*0.3+0.7;
-    // The depth ramp, and the one thing it deliberately does not do: the far
-    // pair is below the contrast at which a difference can be seen, and is meant
-    // to be. These four lines are not four bands a player can count.
+    // The depth ramp, and the one thing it deliberately does not do: the two far
+    // bands are separated by coverage alone, and the pair is left that way.
+    // These four lines are not four bands a player can count.
     //
     // Read as WCAG ratios off the glyph's own coverage over the unpainted black
     // behind it - a quarter for U+2591, a half for U+2592, three quarters for
     // U+2593, all of it for U+2588 - the bands come out against the backdrop at
-    // 1.01:1 to 1.04:1, 1.13:1 to 1.76:1, 2.70:1 to 4.40:1 and 7.33:1 to
+    // 1.01:1 to 1.03:1, 1.13:1 to 1.76:1, 2.70:1 to 4.40:1 and 7.33:1 to
     // 17.13:1, each range being the two inks the pulse picks between. Far to
     // near that is 182x to 1223x of linear luminance, and a browser reading the
     // band means off a real canvas at 1400x900 got 221x, inside the range.
@@ -2920,19 +2944,69 @@ function drawTunnel(screen,state,gameTop,gameBottom){
     // coverage alone, a quarter against a half, which is 1.0930:1 - the tightest
     // the ramp ever gets. The same browser pass read 1.04:1 off the band means
     // and found 8 frames in 30 whose weakest neighbouring pair sat under 1.1:1.
-    // What carries the depth is the near end, at 2.70:1 and up; the far end
-    // fades into the dark, which is what aerial perspective looks like and is
-    // the drawing this ramp was picked for.
+    // What carries the depth is the near end, at 2.70:1 and up.
     //
-    // Recorded rather than repaired, and the two repairs are recorded with it
+    // Two sentences stood here until 0.16.12 and both were arguments wearing a
+    // reading's clothes - that the far pair is below the contrast at which a
+    // difference can be seen, and that the far end fades into the dark, which is
+    // what aerial perspective looks like. They are written out rather than
+    // trimmed, because a reader who met them took them for observations. A
+    // paused run stops state.time and state.distance, so the pulse holds its
+    // phase and ringOffset holds its place, which is what makes a screenshot and
+    // the glyph list it was picked from the same frame. Taken that way at
+    // 1400x900, neither sentence holds.
+    //
+    // The far pair is not invisible. Frozen with both bands on BLUE, so that
+    // only coverage separates them, the whole-cell mean goes 0,0,23.5 for
+    // U+2591's quarter to 0,0,48.9 for U+2592's half with #crt off - the blue
+    // channel doubles, at dE76 20.43 and dL* 1.42 - and 0,0,19.4 to 0,0,40.8
+    // with the overlay up, dE76 16.65. The 1.0311:1 WCAG answers for that same
+    // pair is the figure that misleads: its own +0.05 flare term is a hundred
+    // times the light being compared, so it reports a hundredth where the screen
+    // shows a doubling, and the boundary is a straight horizontal line across
+    // the width of the screen at one row. Whether a person sees it turns on the
+    // display's black level, which is why this is a reading and not a verdict.
+    //
+    // And the far end does not fade: it stops. On a frame whose band 1 is all
+    // BLUE, with #crt off every row of the band reads the same whole-cell mean,
+    // 0,0,23 - dE76 0.00 from the farthest row to the nearest, and 0.00 between
+    // any two neighbours. With the overlay up the band runs 0,0,18 to 0,0,20,
+    // dE76 0.96 end to end, under a just-noticeable difference and supplied by
+    // the vignette rather than by the ramp. The row above the corridor is the
+    // HUD shield bar, dE76 104 from band 1 with the overlay up and 127 with it
+    // off.
+    //
+    // What survives is where the recession comes from, and it is not the two far
+    // inks: the walls taper from 7 columns at the far end to 135 at the mouth,
+    // the ring ends run 12.75:1 against the backdrop over 10 rows a frame on a
+    // 4-row spacing - 17.13:1 over the near half, 7.33:1 over the far - and the
+    // one large ink step is at t=0.5, +419% Weber from band 2's 1.86:1 to band
+    // 3's 5.26:1. Two cues carry nothing measurable: the floor dots are
+    // DARK_BLUE at 1.14:1, and the wall thickness has two tiers rather than
+    // three, which thickness above says at length. On a warp the closeness goes
+    // away outright: flown out to WARP_INTERVAL in ?mode=orbs and probed for 60
+    // frames inside the 2s flash, the tightest band-1-against-band-2 instant is
+    // 1.2794:1 where the blue ramp is 1:1, and band 1 against the backdrop is
+    // 2.4641:1 where the blue ramp is 1.1941:1.
+    //
+    // Recorded rather than repaired, and the three repairs are recorded with it
     // because the next reader will reach for one. Inks the two far bands cannot
     // both land on would move the pulse inside a band instead of across the
     // boundary between two; lifting the far end off black would separate band 1
-    // from the backdrop at the cost of the fade itself. Both change how the
-    // tunnel reads and want eyes on the screen rather than a figure. Neither is
-    // free to pick a fifth glyph: test/warp.test.mjs walks outward from
-    // tunnelSpan over this exact set of four. Every figure above is arithmetic
-    // over themePalette, and test/palette-contrast.test.mjs holds all of it.
+    // from the backdrop at the cost of the corridor reading as dark at all; and
+    // the far band's own termination against the shield bar is what a player
+    // meets at the top of the corridor, so a decision about the far end is
+    // partly a decision about that boundary. All three change how the tunnel
+    // reads and want eyes on the screen rather than a figure. Neither of the
+    // first two is free to pick a fifth glyph: test/warp.test.mjs walks outward
+    // from tunnelSpan over this exact set of four.
+    //
+    // test/palette-contrast.test.mjs holds the arithmetic above against
+    // themePalette - the four band ranges, the tightest band-to-band pair and
+    // the far-to-near span. The readings taken in a browser are published here
+    // and pinned nowhere: a composited screenshot, a whole-cell mean and a dE76
+    // are not rebuildable in node, which is the same line that file draws around
+    // the CRT overlay's composite.
     if(t<0.2){wallChar='\u2591';wallColor=pulse>0.6?C.DARK_BLUE:C.BLUE}
     else if(t<0.5){wallChar='\u2592';wallColor=pulse>0.6?C.BLUE:C.BRIGHT_BLUE}
     else if(t<0.8){wallChar='\u2593';wallColor=pulse>0.6?C.BRIGHT_BLUE:C.CYAN}
@@ -3519,13 +3593,57 @@ function drawFooter(screen,state){
   // together and nothing structural moves. What is given up is the hierarchy -
   // this row used to be deliberately fainter than the HUD above it - and that
   // was the trade: a hint nobody can read is quieter than intended rather than
-  // quiet by design. The HUD keeps its own voice through hue, being cyan, and
-  // GRAY stays everywhere it is not carrying words a player has to read: the
-  // spent cells of the shield bar, the fading end of a particle, the ghost ship,
-  // an unselected menu row drawn beside a cyan selected one.
+  // quiet by design.
   //
-  // test/palette-contrast.test.mjs holds every figure above against
-  // themePalette, in both schemes.
+  // What that trade cost is now measured rather than asserted, and in dark mode
+  // it is what the trade said it was: this row is 6.38:1 with the overlay up
+  // against the HUD score row's 7.45:1, half its light per cell, 4th of six
+  // elements by stroke contrast and 3rd by total light. The HUD is still the
+  // louder of the two and keeps its own voice through hue besides, resolving to
+  // 85,255,255 at 170 of chroma against this row's WHITE at 0.
+  //
+  // On paper neither half of that holds, and it is the overlay rather than the
+  // palette that decides it. Read at 1400x900 with #crt up, as the darkest pixel
+  // of a cell against its own 90th-percentile paper, this row is 7.62:1 (6.28:1
+  // at the worst cell, 4.52:1 on the scanlined rows) and the HUD score row is
+  // 7.48:1 - so the hint row is the louder of the two by stroke, 1.02x, by ink
+  // per cell, 1.36x, and by the whole element, 1403 against 717. With the
+  // overlay down the order comes back, 7.85:1 against 13.53:1. The vignette is a
+  // function of distance from the screen centre, and this row is centred while
+  // the HUD sits in the top corners: it keeps 67% of this row's ink and 24.5% of
+  // the corner-set SPD strip's, which is the same mechanism and the same
+  // direction. The hue argument is thinner on paper too - the HUD's cyan is
+  // #00565f and reaches the screen at 0,19,21, 21 of chroma, against this row's
+  // 43,43,48 at 5.
+  //
+  // Left as a reading rather than taken as a re-ink, and the reason is that
+  // nothing here is under a floor: every row named clears 3:1 in both schemes
+  // with the overlay up, so this is a hierarchy figure and not a legibility one.
+  // A light-mode answer would have to move LIGHT_INK, which re-inks every text
+  // site WHITE draws rather than this row, and get past `no two inks the game
+  // draws sit closer than MIN_INK_SEPARATION` - a wide change to correct an
+  // ordering the vignette's geometry produces. The figures belong beside the
+  // dark ones instead, so the next reader is not left with a hue argument that
+  // is a third as strong on paper.
+  //
+  // GRAY carries no instruction anywhere now, which took two more sites than
+  // this row and the pause overlay. 0.16.12 moved each versus half's own key
+  // legend, which drawVersus lays down itself rather than calling this function,
+  // and the title screen's key list, where the half of each line saying what the
+  // key does was GRAY while the key names were BRIGHT_CYAN. What GRAY is left on
+  // is quiet by design: the spent cells of the shield bar, the fading end of a
+  // particle, the ghost ship, an unselected menu row drawn beside a cyan
+  // selected one, the detail-tier badge, an eliminated pilot's name in the
+  // versus standings.
+  //
+  // test/palette-contrast.test.mjs holds every palette figure above against
+  // themePalette, in both schemes: GRAY's two, WHITE's two, and every other ink
+  // the renderer writes text in. The composite figures are published here and
+  // pinned nowhere - the overlay is CSS over the canvas, and that file asserts
+  // its two alphas and declines its composite, because the arithmetic answers
+  // 1.99:1 for a scanlined GRAY where the browser read 1.64:1. The readings
+  // above taken as a darkest pixel against a percentile paper are the same kind
+  // of figure and are published on the same terms.
   screen.putString(hintX,footerY,hints,C.WHITE,C.BLACK);
 
   // Status strip set into the bottom border: speed multiplier and mute state.
@@ -3614,11 +3732,39 @@ function drawPauseOverlay(screen,state){
   screen.put(boxX+boxW-1,boxY+4,'\u2518',C.BRIGHT_CYAN,C.BLACK);
 
   const pulse=sin(state.uiTime*3)*0.5+0.5;
-  screen.putStringCenter(boxY+1,label,pulse>0.3?C.BRIGHT_YELLOW:C.YELLOW,C.BLACK);
+  // The label outranks its hint on both rungs of the pulse, which took a second
+  // change after 0.16.11 moved the hint off GRAY. The pair was BRIGHT_YELLOW and
+  // YELLOW, at 19.69:1 and 4.01:1 against the dark backdrop, against a hint that
+  // had just gone to WHITE at 9.04:1 - so for the dim half of every pulse the
+  // hint was the louder of the two, 2.18x the label's stroke contrast and 2.54x
+  // its light per cell. Counted off painted frames rather than taken from the
+  // sine: 150 of 400 frames at 60.1fps, 37.5% of the cycle in unbroken spans of
+  // 0.77s, against the sine's own 36.9%. GRAY's 2.82:1 had been under YELLOW's
+  // dim rung, so the ordering held through the whole pulse until the hint moved.
+  // Light mode inverted the same way and narrower: 8.40:1 against 8.93:1 in the
+  // dim phase, with ink per cell dead level in both phases.
+  //
+  // So the dim rung moved, which was the cheaper of the two ends - YELLOW was
+  // the only thing in the box under the hint. BRIGHT_WHITE at 21:1 dark and
+  // 16.98:1 light takes it, which keeps a pulse rather than flattening the label
+  // to one ink, and is the pair [ NEW BEST ] already blinks on for the same
+  // reason. Yellow stays the label's colour for 63.1% of the cycle, since
+  // pulse > 0.3 is the longer half. Both rungs now clear the hint in both
+  // schemes, and the box's BRIGHT_CYAN border still frames the pair rather than
+  // being outshone - 16.52:1 dark and 11.51:1 light as composited, and the most
+  // total ink of the three either way.
+  //
+  // Index 3 is drawn nowhere in either build now, the way four of the five neons
+  // are. It is left as it is: LIGHT_INK's entry for it says what it was for, and
+  // what a value for it should be is a question for whatever next reaches for a
+  // second yellow. test/palette-contrast.test.mjs walks both rungs against the
+  // hint, in both schemes, and that is the case this change was made to pass.
+  screen.putStringCenter(boxY+1,label,pulse>0.3?C.BRIGHT_YELLOW:C.BRIGHT_WHITE,C.BLACK);
   // WHITE for the same reason drawFooter's hint row is - it is the other place
   // the game tells a player which key to press, and GRAY put it at 2.82:1
   // against the backdrop dark and 2.12:1 at the worst cell under #crt. The
-  // figures are above the footer row; WHITE is 9.04:1 dark and 7.85:1 light.
+  // figures are above the footer row; WHITE is 9.04:1 dark and 7.85:1 light, and
+  // the label above is held above both of those on either rung.
   screen.putStringCenter(boxY+3,hint,C.WHITE,C.BLACK);
 }
 
@@ -3880,13 +4026,24 @@ function renderTitleScreen(screen,state){
     ['Q / E',' \u2014 barrel roll'],
     ['','Dodge obstacles \u2022 Collect energy orbs \u2022 Survive!','',''],
   ];
+  // The key names in BRIGHT_CYAN at 17.13:1 and what each key does in WHITE at
+  // 9.04:1, which is the hierarchy the row was always drawing and the second ink
+  // it was not. The descriptions were GRAY at 2.82:1 until 0.16.12 - every even
+  // part is a key name and every odd one is prose, so the whole of ' - steer
+  // ship', ' - boost  |  ', ' - fire pulse cannon' and the undivided 'Dodge
+  // obstacles / Collect energy orbs / Survive!' row sat under the 3:1 a
+  // large-text minimum asks for, on the one screen a player meets before
+  // pressing anything. drawFooter's hint row says where the figures come from
+  // and what GRAY is left on. The keys stay the louder half of each line in both
+  // schemes, 17.13:1 against 9.04:1 dark and 12.1:1 against 7.85:1 light, so the
+  // row still reads as keys first.
   for(let i=0;i<instructions.length;i++){
     const parts=instructions[i];
     let line='';for(const p of parts)line+=p;
     const x=floor((w-line.length)/2);
     let cx=x;
     for(let j=0;j<parts.length;j++){
-      const color=j%2===0&&parts[j].length>0?C.BRIGHT_CYAN:C.GRAY;
+      const color=j%2===0&&parts[j].length>0?C.BRIGHT_CYAN:C.WHITE;
       screen.putString(cx,instY+i,parts[j],color,C.BLACK);
       cx+=parts[j].length;
     }
@@ -4732,12 +4889,22 @@ function drawVersus(screen,layout,halves,standing,states){
 
     // The half's own footer row, read off the buffer the half was drawn into so
     // this cannot come to disagree with drawFooter about which row that is.
+    //
+    // WHITE for the reason that row is, and it was missed when that row moved:
+    // this is the same control legend written under a different draw path, and
+    // versusHintRow's own docstring calls it the rule the footer's own two forms
+    // follow. 0.16.11 took drawFooter's row and drawPauseOverlay's hint off GRAY
+    // at 2.82:1 and left this one on it - in the one mode where it is the only
+    // key legend on screen, since this row is laid over the hint row drawFooter
+    // itself drew into the half. renderGame draws a whole footer there; what
+    // survives of it is the status strip on the row below, which carries no
+    // instruction. The figures are above drawFooter's row.
     const hintY=half.height-FOOTER_ROWS;
     const hint=versusHintRow(i,w);
     screen.put(x,hintY,'\u2560',C.CYAN,C.BLACK);
     screen.hLine(x+1,hintY,max(0,w-2),'\u2550',C.CYAN,C.BLACK);
     screen.put(x+w-1,hintY,'\u2563',C.CYAN,C.BLACK);
-    screen.putString(x+max(0,floor((w-hint.length)/2)),hintY,hint,C.GRAY,C.BLACK);
+    screen.putString(x+max(0,floor((w-hint.length)/2)),hintY,hint,C.WHITE,C.BLACK);
   }
   for(let dx=0;dx<layout.seam;dx++){
     screen.vLine(layout.seamX+dx,0,screen.height,'\u2551',C.CYAN,C.BLACK);
@@ -5144,11 +5311,24 @@ function padPressed(button,pull=PAD_TRIGGER_PULL){
  * answers this function from a stub table of axes and buttons, which proves the
  * mapping - the sectors and the deadzone, A resolving by mode, the release rule
  * padFireKey holds a press under - and proves nothing that comes off a device.
- * Two readings are taken on the Gamepad API's word: that a pad reports
+ * Three readings are taken on the Gamepad API's word: that a pad reports
  * `mapping: 'standard'` at all, which is the condition the early return above
- * turns on, and that its left stick lands on the axes PAD_STICK_X and
- * PAD_STICK_Y name. The polling is below the canvas marker, so nothing calls it
- * either, and the measurement probes load the engine rather than the page.
+ * turns on, that its left stick lands on the axes PAD_STICK_X and PAD_STICK_Y
+ * name, and that a pad appears in getGamepads() at all without a person pressing
+ * a button on it.
+ *
+ * The polling is reached, and a sentence here said it was not until 0.16.12.
+ * pollGamepads runs inside the frame loop below the canvas marker, and
+ * loadBrowserPage evaluates the whole script, so three cases in
+ * test/browser-wiring.test.mjs drive it and read back what it returns - a pad's
+ * A button firing pilot 1 in a round and nobody else, taking the rematch on a
+ * settled round, and launching a run from the title screen. Each sets
+ * dom.gamepads through page().pad(padSnapshot(...)), and the stub answers
+ * navigator.getGamepads off that table, so the typeof guard in pollGamepads
+ * passes and padFire is read off the result. What those cases cannot supply is a
+ * device: the table is this repository's idea of a pad, and the three readings
+ * above are the three things only hardware answers. The measurement probes reach
+ * none of it either way, loading the engine rather than the page.
  *
  * Nor can an unattended run close the gap, which is why successive UI/UX passes
  * reached this wall and recorded it only in their own machine output.

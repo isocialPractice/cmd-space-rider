@@ -157,25 +157,48 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     const t = (row - gameTop) / gameH; // 0=far(top), 1=near(bottom)
     const { left: leftWall, right: rightWall } = tunnelSpan(row, gameTop, gameBottom, w);
 
-    // Wall thickness: thicker near camera
-    const thickness = max(1, floor(t * 3));
+    // Wall thickness, which is a two-tier cue rather than the three it reads
+    // like. `t` is `(row - gameTop) / gameH` over `row < gameBottom`, so it
+    // never reaches 1 and `floor(t * 3)` never reaches 3: `max(1, floor(t * 3))`
+    // gave 0, 1 and 2 with the first two folded together, which is one step at
+    // t = 2/3 and not two. Counted over 150 frames of the browser build at
+    // 1400x900, every row from 3 to 32 drew 1 cell per side and every row from
+    // 33 to 46 drew 2, with no row anywhere drawing 3. Written below as the two
+    // tiers it is, drawing exactly what it drew before - `2 / 3` rather than
+    // 0.667 because the fraction is where the old expression stepped and a
+    // rounded decimal moves the step by a row.
+    //
+    // Two tiers were kept rather than repaired into three. `1 + floor(t * 3)` is
+    // the three-tier form and steps at 1/3 and 2/3, neither of which is one of
+    // the glyph ramp's own boundaries at 0.2, 0.5 and 0.8 either, so the choice
+    // is between two tiers and three steps that still disagree with the ramp -
+    // and a third cell per side takes two more columns out of the visible
+    // corridor at the mouth, which wants eyes on a screen rather than a figure.
+    // Nothing here touches `tunnelSpan`, which is what the ship is held between;
+    // this is the drawing outside it. test/warp.test.mjs pins the two tiers and
+    // the row the step lands on, in both builds.
+    const thickness = t < 2 / 3 ? 1 : 2;
 
     // Wall character and color based on depth
     let wallChar: string;
     let wallColor: number;
     const pulse = sin(state.time * 3 + row * 0.15) * 0.3 + 0.7;
 
-    // The depth ramp, and the one thing it deliberately does not do: the far
-    // pair is below the contrast at which a difference can be seen, and is meant
-    // to be. These four branches are not four bands a player can count.
+    // The depth ramp, and the one thing it deliberately does not do: the two far
+    // bands are separated by coverage alone, and the pair is left that way.
+    // These four branches are not four bands a player can count.
     //
-    // Read as WCAG ratios off the glyph's own coverage over the unpainted black
-    // behind it - a quarter for U+2591, a half for U+2592, three quarters for
-    // U+2593, all of it for U+2588 - the bands come out against the backdrop at
-    // 1.01:1 to 1.04:1, 1.13:1 to 1.76:1, 2.70:1 to 4.40:1 and 7.33:1 to
-    // 17.13:1, each range being the two inks the pulse picks between. Far to
-    // near that is 182x to 1223x of linear luminance, and a browser reading the
-    // band means off a real canvas at 1400x900 got 221x, inside the range.
+    // Every ratio below is the browser build's, and is written here because the
+    // ramp is shared. Read as WCAG ratios off the glyph's own coverage over the
+    // unpainted black behind it - a quarter for U+2591, a half for U+2592, three
+    // quarters for U+2593, all of it for U+2588 - the bands come out against the
+    // backdrop at 1.01:1 to 1.03:1, 1.13:1 to 1.76:1, 2.70:1 to 4.40:1 and
+    // 7.33:1 to 17.13:1, each range being the two inks the pulse picks between.
+    // Far to near that is 182x to 1223x of linear luminance, and a browser
+    // reading the band means off a real canvas at 1400x900 got 221x, inside the
+    // range. A terminal resolves these same indices through its emulator, so
+    // what the figures describe here is the shape of the ramp and not a reading
+    // of this build's screen.
     //
     // Band against band is where it is thin, because the pulse overlaps the ramp
     // by one rung: band 1 takes DARK_BLUE or BLUE and band 2 takes BLUE or
@@ -184,19 +207,41 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     // coverage alone, a quarter against a half, which is 1.0930:1 - the tightest
     // the ramp ever gets. The same browser pass read 1.04:1 off the band means
     // and found 8 frames in 30 whose weakest neighbouring pair sat under 1.1:1.
-    // What carries the depth is the near end, at 2.70:1 and up; the far end
-    // fades into the dark, which is what aerial perspective looks like and is
-    // the drawing this ramp was picked for.
+    // What carries the depth is the near end, at 2.70:1 and up.
     //
-    // Recorded rather than repaired, and the two repairs are recorded with it
+    // Two sentences stood here until 0.16.12 and both were arguments wearing a
+    // reading's clothes - that the far pair is below the contrast at which a
+    // difference can be seen, and that the far end fades into the dark, which is
+    // what aerial perspective looks like. They are written out rather than
+    // trimmed, because a reader who met them took them for observations. Taken
+    // off a frozen browser frame at 1400x900, neither holds: with both bands on
+    // BLUE, so that only coverage separates them, the whole-cell mean goes
+    // 0,0,23.5 for U+2591's quarter to 0,0,48.9 for U+2592's half - the blue
+    // channel doubles, at dE76 20.43 - while WCAG's 1.0311:1 for the same pair
+    // is a hundredth, because its own +0.05 flare term is a hundred times the
+    // light being compared. And the far end does not fade: every row of band 1
+    // reads the same mean, dE76 0.00 end to end, and what it meets at the top of
+    // the corridor is the HUD shield bar at dE76 127. index.html carries the
+    // readings in full, including the CRT overlay's half of them, which this
+    // build has no counterpart for.
+    //
+    // Recorded rather than repaired, and the three repairs are recorded with it
     // because the next reader will reach for one. Inks the two far bands cannot
     // both land on would move the pulse inside a band instead of across the
     // boundary between two; lifting the far end off black would separate band 1
-    // from the backdrop at the cost of the fade itself. Both change how the
-    // tunnel reads and want eyes on the screen rather than a figure. Neither is
-    // free to pick a fifth glyph: test/warp.test.mjs walks outward from
-    // `tunnelSpan` over this exact set of four. Every figure above is arithmetic
-    // over the palette, and test/palette-contrast.test.mjs holds all of it.
+    // from the backdrop at the cost of the corridor reading as dark at all; and
+    // the far band's own termination against the shield bar is what a player
+    // meets at the top of the corridor, so a decision about the far end is
+    // partly a decision about that boundary. All three change how the tunnel
+    // reads and want eyes on the screen rather than a figure. Neither of the
+    // first two is free to pick a fifth glyph: test/warp.test.mjs walks outward
+    // from `tunnelSpan` over this exact set of four, in both builds.
+    //
+    // test/palette-contrast.test.mjs holds the arithmetic above - the four band
+    // ranges, the tightest band-to-band pair and the far-to-near span - against
+    // `themePalette` in `index.html`, which is the only palette of hex values
+    // this repository has. Nothing in the suite weighs this build's own colours,
+    // and nothing can: they are the emulator's.
     if (t < 0.2) {
       wallChar = '\u2591'; // ░
       wallColor = pulse > 0.6 ? C.DARK_BLUE : C.BLUE;
@@ -872,13 +917,20 @@ function drawFooter(screen: ScreenBuffer, state: GameState): void {
   const hintX = floor((w - hints.length) / 2);
   // WHITE rather than GRAY, and the figures are why. This row is the text that
   // tells a player which keys to press, so it is the last row on screen that
-  // should be the quietest. GRAY is index 8, which resolves to #555555 on the
-  // #000000 the renderer leaves unpainted behind it: 2.82:1, under the 3:1 a
-  // large-text minimum asks for, before anything is laid over it. The browser
-  // build has a CRT overlay on by default which takes it to 2.38:1 on average
-  // and 2.12:1 at the worst cell; a terminal has whatever the emulator does, and
-  // 2.82:1 is the ceiling either way. In light mode GRAY is 3.06:1, which clears
-  // the floor by a hundredth. WHITE is 9.04:1 dark and 7.85:1 light.
+  // should be the quietest.
+  //
+  // Every figure here is the browser build's, where an ANSI index resolves to a
+  // hex this repository holds. GRAY is index 8, which `themePalette` in
+  // `index.html` resolves to #555555 on the #000000 the renderer leaves
+  // unpainted behind it: 2.82:1, under the 3:1 a large-text minimum asks for,
+  // before anything is laid over it. That build's CRT overlay, on by default,
+  // takes it to 2.38:1 on average and 2.12:1 at the worst cell; its light scheme
+  // puts GRAY at 3.06:1, clearing the floor by a hundredth. WHITE is 9.04:1 dark
+  // and 7.85:1 light. **A terminal is none of that**: these indices resolve
+  // through the emulator, 2.82:1 is a ceiling rather than a reading here, and
+  // there is no light scheme and no overlay in this build at all. What carries
+  // over is the ordering - GRAY is the quietest ink either renderer has - and
+  // that is the whole of why this row moved in both.
   //
   // DESIGN_LANGUAGE.md had both figures and both verdicts before this row did.
   // It rules GRAY out of carrying text on the documentation site at 2.82:1, and
@@ -889,12 +941,33 @@ function drawFooter(screen: ScreenBuffer, state: GameState): void {
   // re-inks them together and nothing structural moves. What is given up is the
   // hierarchy - this row used to be deliberately fainter than the HUD above
   // it - and that was the trade: a hint nobody can read is quieter than intended
-  // rather than quiet by design. GRAY stays everywhere it is not carrying words
-  // a player has to read: the spent cells of the shield bar, the fading end of a
-  // particle, the ghost ship, an unselected menu row beside a cyan selected one.
+  // rather than quiet by design.
   //
-  // test/palette-contrast.test.mjs holds every figure above against the palette,
-  // in both schemes.
+  // What the trade cost was then measured on the browser build's screen, and
+  // index.html carries those readings in full. The short of it: in dark the HUD
+  // is still the louder of the two, 7.45:1 against this row's 6.38:1 with the
+  // overlay up; on paper the order inverts, 7.48:1 against 7.62:1, and it is the
+  // overlay's vignette that does it rather than the palette, keeping 67% of a
+  // centred row's ink against 24.5% of a corner-set one's. Neither is under a
+  // floor, so it was recorded rather than re-inked. A terminal has no vignette
+  // and no light scheme, so none of that reaches this build; the ordering it
+  // leaves standing is the one written above.
+  //
+  // GRAY carries no instruction anywhere now, which took two more sites than
+  // this row and the pause overlay. 0.16.12 moved the title screen's key list,
+  // where the half of each line saying what the key does was GRAY while the key
+  // names were BRIGHT_CYAN, in `src/menu.ts` here and in the browser build; and
+  // that build's versus halves, which this one has no counterpart for. What GRAY
+  // is left on is quiet by design: the spent cells of the shield bar, the fading
+  // end of a particle, the ghost ship, an unselected menu row beside a cyan
+  // selected one, the detail-tier badge.
+  //
+  // test/palette-contrast.test.mjs holds the figures above - GRAY's two, WHITE's
+  // two, and every other ink either renderer writes text in - against
+  // `themePalette` in `index.html`, in both of that build's schemes. It weighs
+  // nothing of this build, and says so in its own header: a terminal's colours
+  // belong to its emulator, so there is no hex here for an assertion to read. A
+  // reader of this file is being sent to a case about the other one.
   screen.putString(hintX, footerY, hints, C.WHITE, C.BLACK);
 
   // Status strip set into the bottom border: speed multiplier and mute state.
@@ -992,11 +1065,32 @@ function drawPauseOverlay(screen: ScreenBuffer, state: GameState): void {
   screen.put(boxX + boxW - 1, boxY + 4, '\u2518', C.BRIGHT_CYAN, C.BLACK);   // ┘
 
   const pulse = sin(state.uiTime * 3) * 0.5 + 0.5;
-  screen.putStringCenter(boxY + 1, label, pulse > 0.3 ? C.BRIGHT_YELLOW : C.YELLOW, C.BLACK);
+  // The label outranks its hint on both rungs of the pulse, which took a second
+  // change after 0.16.11 moved the hint off GRAY. The pair was BRIGHT_YELLOW and
+  // YELLOW, at 19.69:1 and 4.01:1 against the dark backdrop as the browser build
+  // resolves them, against a hint that had just gone to WHITE at 9.04:1 - so for
+  // the dim half of every pulse the hint was the louder of the two, and on that
+  // build's screen it measured 2.18x the label's stroke contrast over 37.5% of
+  // the cycle in unbroken spans of 0.77s. GRAY's 2.82:1 had been under YELLOW's
+  // dim rung, so the ordering held through the whole pulse until the hint moved.
+  //
+  // So the dim rung moved, which was the cheaper of the two ends - YELLOW was the
+  // only thing in the box under the hint. BRIGHT_WHITE at 21:1 takes it, which
+  // keeps a pulse rather than flattening the label to one ink, and is the pair
+  // [ NEW BEST ] already blinks on for the same reason. Yellow stays the label's
+  // colour for 63.1% of the cycle, since `pulse > 0.3` is the longer half.
+  //
+  // The ratios are the browser build's, as every ratio in this file is - a
+  // terminal resolves these indices through its emulator - but the ordering they
+  // name is the drawing, and the drawing is shared. Index 3 is now drawn nowhere
+  // in either build. test/palette-contrast.test.mjs walks both rungs against the
+  // hint, and that is the case this change was made to pass.
+  screen.putStringCenter(boxY + 1, label, pulse > 0.3 ? C.BRIGHT_YELLOW : C.BRIGHT_WHITE, C.BLACK);
   // WHITE for the same reason drawFooter's hint row is - it is the other place
   // the game tells a player which key to press, and GRAY put it at 2.82:1
   // against the backdrop dark. The figures are above the footer row; WHITE is
-  // 9.04:1 dark and 7.85:1 light.
+  // 9.04:1 dark and 7.85:1 light, and the label above is held above both of those
+  // on either rung.
   screen.putStringCenter(boxY + 3, hint, C.WHITE, C.BLACK);
 }
 

@@ -460,6 +460,71 @@ for (const build of BUILDS) {
       + ' new depth is a step of its own and the lightest-to-heaviest order is what carries the'
       + ' depth');
   });
+
+  test(`${build.name}: the wall's thickness cue has two tiers, stepping at t = 2/3`, () => {
+    // The glyph ramp above is one of the cues the depth is carried by and the
+    // wall's thickness is another, and the thickness had two tiers while reading
+    // like three. `max(1, floor(t * 3))` was the expression: `t` is
+    // `(row - gameTop) / gameH` over `row < gameBottom`, so it never reaches 1,
+    // `floor(t * 3)` never reaches 3, and `max(1, ...)` folded 0 and 1 together -
+    // 1 over the first two thirds and 2 over the last, one step at t = 2/3. A
+    // browser pass counted it over 150 frames at 1400x900: every row from 3 to 32
+    // drew 1 cell per side, every row from 33 to 46 drew 2, and no row anywhere
+    // drew 3. 0.16.12 wrote the expression as the two tiers it is, which draws
+    // the same cells, and this is what holds it there.
+    //
+    // Pinned rather than repaired into three tiers. The three-tier form steps at
+    // 1/3 and 2/3, neither of which is one of the glyph ramp's own boundaries at
+    // 0.2, 0.5 and 0.8 either, and a third cell per side takes two more columns
+    // out of the visible corridor at the mouth - a decision wanting eyes on a
+    // screen. So what this case is for is the next reader who meets the
+    // expression and takes the step count off its arithmetic: a tier arriving or
+    // leaving fails here and says which.
+    //
+    // Counted by walking outward from `tunnelSpan` the way `rampGlyphs` does,
+    // over WALL_CHARS rather than the four ramp glyphs alone - a ring row has its
+    // one wall cell taken by the ring end at `tunnelSpan`'s own column, which is
+    // the wall still being drawn there and not a thinner wall.
+    const game = quietRun(build);
+    const screen = new build.ScreenBuffer(80, 24);
+    build.renderGame(screen, game.state);
+
+    const gameTop = HUD_ROWS;
+    const gameBottom = screen.height - FOOTER_ROWS;
+    const rows = [];
+    for (let row = gameTop; row < gameBottom; row++) {
+      const text = rowText(screen, row);
+      const { left, right } = build.tunnelSpan(row, gameTop, gameBottom, screen.width);
+      const sides = [[left, -1], [right, 1]].map(([from, step]) => {
+        let cells = 0;
+        for (let x = from; x >= 0 && x < screen.width; x += step) {
+          if (!WALL_CHARS.has(text[x])) break;
+          cells++;
+        }
+        return cells;
+      });
+      assert.equal(sides[0], sides[1],
+        `row ${row} drew ${sides[0]} wall cells to the left of the corridor and ${sides[1]} to`
+        + ' the right, so the two walls are no longer the same thickness at one depth');
+      rows.push({ row, t: (row - gameTop) / (gameBottom - gameTop), cells: sides[0] });
+    }
+
+    assert.deepEqual(
+      [...new Set(rows.map(({ cells }) => cells))].sort((a, b) => a - b), [1, 2],
+      'the walls came back '
+      + JSON.stringify(rows.map(({ row, cells }) => `${row}:${cells}`))
+      + ' - the thickness cue has two tiers, 1 cell per side and 2, and a third would take two'
+      + ' more columns out of the corridor at the mouth'
+    );
+
+    for (const { row, t, cells } of rows) {
+      const want = t < 2 / 3 ? 1 : 2;
+      assert.equal(cells, want,
+        `row ${row} is at t = ${t.toFixed(4)} and drew ${cells} cells per side where the one`
+        + ` step in the cue puts it at ${want} - the step is at t = 2/3, which is where`
+        + " `max(1, floor(t * 3))` put it, and a rounded 0.667 in its place moves it by a row");
+    }
+  });
 }
 
 // ----- The banner -----
