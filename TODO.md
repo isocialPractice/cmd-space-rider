@@ -90,7 +90,10 @@ its origin survives archiving into `## Complete`.
     hint, and `TEXT_CONTRAST` holds the ink ratios, but no case asserts which
     ink either of those two sites is drawn in: `test/menu-layout.test.mjs` and
     `test/versus.test.mjs` read the drawn buffer for layout and never for colour,
-    and `grep GRAY test/` finds it only in prose. So `index.html:4046`,
+    and what `GRAY` is asserted on anywhere in `test/` is three other sites - the
+    ghost ship in `replay-ghost.test.mjs`, the page shell's own two inks in
+    `browser-shell.test.mjs`, a docs-site token in `docs-site.test.mjs` - plus
+    its two ratios in `TEXT_CONTRAST`. So `index.html:4046`,
     `index.html:4905` and `src/menu.ts:329` could go back to `GRAY` at 2.82:1
     and 990 cases would stay green - which is how both sites were missed at
     0.16.11 in the first place, four versions on one decision.
