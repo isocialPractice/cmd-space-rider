@@ -108,6 +108,70 @@ its origin survives archiving into `## Complete`.
     moved are pinned together rather than one at a time.
   - From: UI/UX Override - the three inks that moved, read on a screen
 
+### Code Review Override - two comments that count less than the code draws
+
+#### Resolve Issues
+
+- [ ] Hint Row Ink 3
+  - **Issue**: the re-inks are right and both sentences the item asked to be
+    made true count less than the code draws. The title screen's key list, at
+    `index.html:4032` and `src/menu.ts:313`: "every even part is a key name and
+    every odd one is prose, so the whole of ' - steer ship', ' - boost  |  ',
+    ' - fire pulse cannon' and the undivided 'Dodge obstacles / Collect energy
+    orbs / Survive!' row" sat in `GRAY`. The odd parts of `instructions` are
+    five and a row, not three and a row: `' or '` joins `WASD` to `ARROWS` in
+    the first row and `' - barrel roll'` is the whole description of the
+    `Q / E` row, and both were `GRAY` and are `WHITE` now with the rest. "The
+    whole of" is what makes it wrong rather than short - a reader checking the
+    claim against the array finds a key description the sentence says nothing
+    about. And the list of what `GRAY` is left on, at `index.html:3634`,
+    `src/render.ts:961` and `test/palette-contrast.test.mjs:431`, which this
+    chain asked to "name what it is actually left on", misses the same two
+    sites in both builds: the mine's dim blink phase, `index.html:3055` and
+    `src/render.ts:318`, where `blink?C.BRIGHT_RED:C.GRAY` alternates on
+    `sin(time*8)`, and the inactive slot's rule under the name entry,
+    `index.html:3992` and `src/menu.ts:261`, where `active?ink:C.GRAY` draws
+    `'─'` for every slot not being typed into. Neither carries an
+    instruction, so the headline claim holds; it is the enumeration under it
+    that does not.
+  - **Goal**: make both count what the code draws. The key list can name the
+    two missing fragments, or drop the enumeration for the rule above it, which
+    is exact on its own - "every even part is a key name and every odd one is
+    prose" already says which half moved and the list after it adds nothing a
+    reader cannot derive from the array three lines up. The left-on list wants
+    the mine's dim phase and the name-entry rule added in all three places, or
+    a closing phrase saying it is examples rather than the set. The copies have
+    to land together: `Hint Row Ink 1` and `Hint Row Ink 2` were both one
+    decision stated in several places and drifting, and this is the third turn
+    of it.
+  - From: UI/UX Override - the five readings a stub DOM cannot take
+
+#### Found Issues
+
+- [ ] `LIGHT_INK`'s entry for 11 names two of the ten sites that draw it
+  - **Issue**: `index.html:332` gained a sentence this turn that scopes index 11
+    to two drawing sites - "11 carries both: the label's bright rung and the
+    ' MUTED ' flag" - and `C.BRIGHT_YELLOW` reaches a buffer from ten places in
+    that file: the combo multiplier at `:3470`, the `>> WARNING <<` banner at
+    `:3538`, the boss's last quarter of HP at `:3549`, the `[ NEW BEST ]` banner
+    at `:3557`, the footer's mute strip at `:3678`, the pause label's bright
+    rung at `:3762`, the leaderboard's first place at `:3935`,
+    `N E W   H I G H   S C O R E` at `:3965`, `drawMuteLabel` at `:4182` and the
+    versus result panel's first line at `:4940`. "Both" is what makes it wrong
+    rather than short: anyone retuning `LIGHT_INK[11]` on that sentence would be
+    re-inking two banners, a boss readout, a combo multiplier and two
+    first-place rows without being told. The half of the sentence about index 3
+    is right - nothing draws it, which the set assertion in
+    `test/palette-contrast.test.mjs` now holds - and the neon paragraph four
+    lines below is the shape the other half wants, naming its four undrawn
+    indices exactly.
+  - **Goal**: say what 11 carries. The short accurate form is that 3 is drawn
+    nowhere and 11 is drawn widely, with the pair's heading left as the
+    derivation it records rather than read as a draw-site list; the long one
+    names the ten the way the neons name their four. Either way the sentence
+    should not put a count on it that the same file contradicts ten lines later.
+  - From: Code Review Override - two comments that count less than the code draws
+
 ## Quick Wins
 
 Small, self-contained changes that build on state and rendering the engine
