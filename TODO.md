@@ -98,6 +98,69 @@ its origin survives archiving into `## Complete`.
     and "what a player meets at the top of the corridor" is what the third one
     turns on.
   - From: UI/UX Override - the pulse, the paper and the two cells at the top of the corridor
+- [ ] The 3:1 floor holds one build and three of the rows the rule it states names
+  - **Issue**: the new case in `test/palette-contrast.test.mjs` loads the browser
+    engine alone, so the terminal build's own control legend is asserted nowhere:
+    putting `src/render.ts:985` back to `C.GRAY` leaves 992 of 992 cases passing,
+    which is the hole the case was written to close, still open on one side. The
+    terminal title screen is covered only by inference - `src/menu.ts:333` on
+    `C.GRAY` fails two cases in `test/parity.test.mjs`, which compares the two
+    builds' `renderTitleScreen` buffers cell for cell, so a re-ink of both builds
+    at once is caught on the browser side alone and a re-ink of the terminal side
+    alone is caught as a disagreement rather than as a contrast failure. Separately
+    the floor is stated as a rule about every row that tells a player which keys to
+    press, and `docs/development.html` publishes it in those words, while five rows
+    that do exactly that sit outside it: the title screen's
+    `[ PRESS ENTER TO LAUNCH ]` and `drawVersusHint`'s
+    `[ V ] TWO-PILOT SPLIT SCREEN`, `renderDebugMenu`'s
+    `[ ↑↓ SELECT • ENTER LAUNCH ]`, `renderNameEntry`'s hint row, and
+    `renderGameOver`'s `[ PRESS ENTER TO RELAUNCH ]`. Nothing is under the floor
+    today - four of the five are `BRIGHT_GREEN` at 15.82:1 and `GREEN` at 6.75:1
+    dark and the versus hint is `BRIGHT_MAGENTA` at 8:1 - so no screen is wrong;
+    what fails is the claim, and it is a sample written as a set, which is the
+    defect this release spent five entries closing elsewhere.
+  - **Goal**: bring the terminal build's footer hint row into the same case, which
+    is the one control legend in the repository with no assertion of any kind on
+    its ink, and then either walk the other five rows with it or say in the case's
+    docstring and in both docs pages which rows the floor holds and which it does
+    not. Naming the set is cheap and makes the published sentence true; walking it
+    is what the rule asks for. `instructionRows` reads the browser build's array
+    out of `index.html`, so a terminal arm wants the same rows off `out/menu.js`
+    rather than a second reader.
+  - From: UI/UX Override - the pulse, the paper and the two cells at the top of the corridor
+- [ ] The shield bar is credited with four columns it does not draw
+  - **Issue**: `index.html:2993` and `src/render.ts:228` both say that over "the
+    other 138 columns" at the corridor's top row the same height is the shield
+    bar's own bottom edge. The bar is `barWidth = w - 4` drawn from `barStart = 2`
+    (`index.html:3480`, `src/render.ts:782`), so on the 140-column grid the
+    sentence is about it runs columns 2 to 137 - 136 cells - while the HUD puts
+    `║` at columns 0 and 139 and leaves 1 and 138 undrawn. Of the 138 non-wall
+    columns on that row only 134 carry the bar above them, so the figure credits
+    the bar with the four columns at the frame. The argument it supports is
+    untouched, and the reading beside it was taken over 134.
+  - **Goal**: say 134 of the other 138 where the figure is quoted, in both builds,
+    with `barWidth = w - 4` from `barStart` 2 as the reason it is not the whole
+    row. The release note for 1.0.0-alpha.0.16.13 was corrected in place by the
+    code review this turn and already reads that way, so the two comments are what
+    is left.
+  - From: UI/UX Override - the pulse, the paper and the two cells at the top of the corridor
+- [ ] "never for colour" is false of both files the new case names for it
+  - **Issue**: the new case's docstring in `test/palette-contrast.test.mjs` rests
+    its account of how the regression was missed on "test/menu-layout.test.mjs and
+    test/versus.test.mjs read these same buffers for layout and never for colour".
+    Both read `fg`. `test/menu-layout.test.mjs:256` returns
+    `screen.fg[y * w + rows[y].indexOf(NAV_HINT)]` and asserts the two phases of
+    the debug menu's navigation hint differ, which is a control row's colour being
+    read; `test/versus.test.mjs:166` asserts `into.fg[at(2, 1)]` is
+    `C.BRIGHT_RED` and `:987` reads `screen.fg` across the reading row. The point
+    survives - neither pins which ink a row carries, which is why neither could
+    catch the re-ink - but the reason given is one a reader checking it will find
+    two counterexamples to in the first file they open.
+  - **Goal**: say that neither file asserts which ink a row is drawn in, rather
+    than that neither reads colour, and name the navigation hint's pulse as the
+    nearest thing the suite already had, since it is a control row read for
+    movement and not for legibility.
+  - From: UI/UX Override - the pulse, the paper and the two cells at the top of the corridor
 
 ## Quick Wins
 
