@@ -355,6 +355,128 @@ test('the PAUSED label still pulses across paused frames', () => {
   assert.ok(seen.size > 1, `the label should change colour while paused, saw ${[...seen]}`);
 });
 
+/**
+ * Unbroken runs of one value, with the first and last dropped.
+ *
+ * A watch of a fixed number of frames starts and ends partway through a run, so
+ * those two were never observed whole and a mean taken over them reads short.
+ * That is the arithmetic that put a lopsided share on a symmetric blink in
+ * `drawPauseOverlay`'s comment, which is what the case below is here to stop
+ * happening again.
+ */
+function inkHolds(seq) {
+  const runs = [];
+  for (const v of seq) {
+    const last = runs[runs.length - 1];
+    if (last && last.v === v) last.n++;
+    else runs.push({ v, n: 1 });
+  }
+  return runs.slice(1, -1);
+}
+
+/** The mean length in frames of the whole runs of one value. */
+function meanHold(runs, v) {
+  const got = runs.filter((r) => r.v === v);
+  assert.ok(got.length >= 3, `only ${got.length} whole runs of ink ${v} - too few to mean`);
+  return got.reduce((a, r) => a + r.n, 0) / got.length;
+}
+
+/**
+ * The two rates one pair of inks is driven at, pinned where the comments reason
+ * about them.
+ *
+ * `drawPauseOverlay` takes `BRIGHT_WHITE` for the label's dim rung partly on
+ * `[ NEW BEST ]` carrying the same pair, and its comment then argues from how
+ * differently the two are driven: the label pulses on
+ * `sin(uiTime * 3) * 0.5 + 0.5 > 0.3` and the banner blinks on
+ * `sin(uiTime * 10) > 0`, so the label's hold on the other ink is about two and
+ * a half times the banner's and reads as breathing rather than as reporting.
+ * Nothing asserted either rate, and the figures in that comment were hand
+ * counted off a browser - one of them off a window too short to count, which is
+ * how a blink that is symmetric by construction came to be written down as
+ * 55.6% to 44.4%.
+ *
+ * Neither duty is a tuning choice to be rediscovered on a screen. Each is the
+ * share its own sine has, and this counts them off painted buffers at the
+ * engine's own fixed `FRAME`:
+ *
+ * - `sin(x) > 0` holds over exactly half of every period, so the banner's share
+ *   is 50% and its two holds are the same length.
+ * - `sin(x) * 0.5 + 0.5 > 0.3` is `sin(x) > -0.4`, which holds over
+ *   `1 - (PI - 2 * asin(0.4)) / (2 * PI)` of a period - 63.1%.
+ *
+ * The bands are three points wide because a 30Hz sample of a sine lands a frame
+ * either side of the continuous answer depending on where the watch opened, and
+ * the ratio is held between 2x and 3x rather than at 2.47x for the same reason.
+ * A re-tune of either rate moves this case rather than passing under it.
+ */
+test('the pause label and the NEW BEST banner carry one pair at two rates', () => {
+  const engine = loadBrowserEngine(fakeStorage());
+  const PAIR = [engine.C.BRIGHT_YELLOW, engine.C.BRIGHT_WHITE];
+
+  /** The ink of one cell over `frames` painted frames. */
+  const watch = (prepare, cellOf, frames = 400) => {
+    const game = new engine.Game();
+    const screen = stage(engine, game);
+    game.startGame();
+    prepare(game);
+    const seq = [];
+    for (let i = 0; i < frames; i++) {
+      // Both sites are presentation, so each is re-armed on the frame it is
+      // drawn on rather than being left to the state that raised it.
+      prepare(game);
+      game.update(FRAME, {}, {});
+      prepare(game);
+      engine.renderGame(screen, game.state);
+      seq.push(screen.fg[cellOf(screen)]);
+    }
+    return seq;
+  };
+
+  const label = watch(
+    (game) => { game.state.paused = true; },
+    (screen) => (Math.floor(screen.height / 2) - 1) * screen.width + Math.floor(screen.width / 2)
+  );
+  const banner = watch(
+    (game) => { game.state.newBestFlash = 2; },
+    (screen) => {
+      let line = '';
+      for (let x = 0; x < screen.width; x++) line += screen.chars[engine.HUD_ROWS * screen.width + x];
+      const col = line.indexOf('NEW BEST');
+      assert.ok(col > 0, `the banner is not on row ${engine.HUD_ROWS}, which reads ${JSON.stringify(line.trim())}`);
+      return engine.HUD_ROWS * screen.width + col;
+    }
+  );
+
+  for (const [name, seq] of [['label', label], ['banner', banner]]) {
+    assert.deepEqual([...new Set(seq)].sort((a, b) => a - b), [...PAIR].sort((a, b) => a - b),
+      `the ${name} should be drawn in that one pair and nothing else`);
+  }
+
+  const share = (seq) => seq.filter((v) => v === engine.C.BRIGHT_YELLOW).length / seq.length;
+  assert.ok(Math.abs(share(banner) - 0.5) <= 0.03,
+    `sin(uiTime * 10) > 0 holds over half of every period, so the banner's yellow share should `
+    + `be 50%; counted ${(100 * share(banner)).toFixed(1)}%`);
+  assert.ok(Math.abs(share(label) - 0.631) <= 0.03,
+    `sin(uiTime * 3) * 0.5 + 0.5 > 0.3 holds over 63.1% of every period, so the label's yellow `
+    + `share should be that; counted ${(100 * share(label)).toFixed(1)}%`);
+
+  const bannerHolds = inkHolds(banner);
+  const bannerYellow = meanHold(bannerHolds, engine.C.BRIGHT_YELLOW);
+  const bannerWhite = meanHold(bannerHolds, engine.C.BRIGHT_WHITE);
+  assert.ok(Math.abs(bannerYellow - bannerWhite) <= 1,
+    `the banner's two holds are the same length by construction; counted `
+    + `${bannerYellow.toFixed(2)} frames of yellow against ${bannerWhite.toFixed(2)} of white`);
+
+  const labelWhite = meanHold(inkHolds(label), engine.C.BRIGHT_WHITE);
+  const times = labelWhite / bannerWhite;
+  assert.ok(times >= 2 && times <= 3,
+    `the label is meant to hold its dim rung about two and a half times as long as the banner `
+    + `holds its own, which is what drawPauseOverlay reads as breathing rather than reporting; `
+    + `counted ${(labelWhite * FRAME).toFixed(3)}s against ${(bannerWhite * FRAME).toFixed(3)}s, `
+    + `${times.toFixed(2)}x`);
+});
+
 test('a shake caught by a pause still decays and settles at no offset', () => {
   const engine = loadBrowserEngine(fakeStorage());
   const game = new engine.Game();
