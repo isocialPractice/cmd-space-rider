@@ -14,28 +14,38 @@
 // so every figure in those two readings is arithmetic over `themePalette` and
 // runs on every change instead of when an agent passes through.
 //
-// **What is asserted here is mostly a pinning and never a floor.** Two of the
-// inks the renderer writes text in sit under 3:1 against the dark backdrop, and
-// both are deliberate - see TEXT_CONTRAST below, which says which and why. A
-// figure that moves is what fails, so a re-inking that takes an ink somewhere
-// nobody meant is named with both numbers rather than passing because it is
-// still above some threshold.
+// **What is asserted here is mostly a pinning, and the one floor is about where
+// an ink may be drawn rather than about what it measures.** Two of the inks the
+// renderer writes text in sit under 3:1 against the dark backdrop, and both are
+// deliberate - see TEXT_CONTRAST below, which says which and why. So a figure
+// that moves is what fails, and a re-inking that takes an ink somewhere nobody
+// meant is named with both numbers rather than passing because it is still above
+// some threshold.
 //
-// The two cases that are not pinnings are orderings, and both are written as
-// ramps for the same reason a floor would be useless: the depth ramp climbs far
-// to near over every arrangement of the pulse, and the pause overlay's label
+// Three cases are not pinnings. Two of them are orderings, written as ramps for
+// the same reason a floor would be useless there: the depth ramp climbs far to
+// near over every arrangement of the pulse, and the pause overlay's label
 // outranks its own hint on both rungs of its pulse. Each reports which pair or
-// which rung collapsed. A threshold either of them could have been written
-// against would have admitted the state it was written to reject.
+// which rung collapsed, and a threshold either could have been written against
+// would have admitted the state it was written to reject.
+//
+// The third is the control legends, and it is the one place a floor is the right
+// shape. The claim there is not about a figure at all: it is that no row telling
+// a player which keys to press may be drawn under 3:1, which has to hold across
+// any re-ink rather than pin whichever ink holds it today. Four versions went on
+// that one decision, stated in prose in up to four places at a time and asserted
+// nowhere, which is what the floor closes.
 //
 // What the file holds, in one list, because two comments in the page used to
 // claim more than this and one claimed it of the wrong build: the four depth
 // bands against the backdrop and their ordering, the tightest band-to-band pair,
 // the far-to-near span, every ink the renderer writes text in against the paper
-// of each scheme, the pause overlay's two rows against each other, and the CRT
-// overlay's two alphas and its period. The bands are weighed in dark alone,
-// which is the scheme index.html publishes them in; the text inks and the pause
-// rows are weighed in both.
+// of each scheme, the pause overlay's two rows against each other, every row of
+// control text against the 3:1 floor - the title screen's key list, drawFooter's
+// hint row and each versus half's own legend - and the CRT overlay's two alphas
+// and its period. The bands are weighed in dark alone, which is the scheme
+// index.html publishes them in; the text inks, the pause rows and the legends
+// are weighed in both.
 //
 // **The CRT overlay's composite is out of scope, and that is a finding rather
 // than a gap.** `#crt` is CSS over the canvas, so the two alphas are read off
@@ -61,7 +71,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { REPO_ROOT, loadBrowserEngine, fakeStorage } from './helpers.mjs';
+import { REPO_ROOT, loadBrowserEngine, fakeStorage, rowText } from './helpers.mjs';
 import { pageStyle } from './page-style.mjs';
 
 const browser = loadBrowserEngine(fakeStorage());
@@ -428,11 +438,22 @@ function textInks() {
  * rather than calling `drawFooter`, and the title screen's key list, where
  * `BRIGHT_CYAN` carried the key names and `GRAY` carried the half of each line
  * saying what the key does. 0.16.12 moved both, in both builds. **Now** GRAY
- * carries no instruction, and what it draws is quiet by design: the spent cells
- * of the shield bar, the fading end of a particle, the ghost ship, an unselected
- * menu row beside a cyan selected one, the detail-tier badge, an eliminated
- * pilot's name in the versus standings. Light mode's 3.06:1 clears the floor by
- * a hundredth.
+ * carries no instruction, and what it draws is quiet by design. This is the set
+ * rather than a sample of it: the spent cells of the shield bar, the fading end
+ * of a particle, the ghost ship, the mine's dim blink phase, the rule drawn under
+ * an inactive name-entry slot, an unselected debug-menu row beside a cyan
+ * selected one, the detail-tier badge, an eliminated pilot's name in the versus
+ * standings. That is every `C.GRAY` in index.html; the starfield reaches the
+ * same ink by its index instead, two of the five colours `makeStar` picks
+ * between being 8. The list stood at six here and in both builds' copies of it
+ * for two versions, with the mine and the name-entry rule missing the whole
+ * time, which is why it is now written as a set and not as an opening. Light
+ * mode's 3.06:1 clears the floor by a hundredth.
+ *
+ * **Which ink each of those rows is drawn in is now asserted, not just stated.**
+ * The control legends case at the foot of this file walks the three rows off a
+ * drawn buffer and holds every lettered cell to 3:1, so a row going back to GRAY
+ * fails by name rather than being caught by a reader of this docstring.
  *
  * **YELLOW has no row here, because nothing writes text in it.** It drew the
  * pause label's dim rung at 4.01:1 until 0.16.12, against a hint that had gone
@@ -592,6 +613,214 @@ test("the pause overlay's label outranks its hint on both rungs of the pulse", (
         + 'every pulse that rung is up the hint is the louder of the two - the label is the '
         + 'louder by design, and whichever ink moved, one of the two wants moving back');
     }
+  }
+});
+
+// ----- The control legends -----
+
+/**
+ * The title screen's key list, read off the page's own array: one string per
+ * row, with the parts joined the way the drawing joins them.
+ *
+ * Read rather than restated, for the reason `tunnelBands` and `pauseRows` are.
+ * What the case below weighs is which ink a row is drawn in and never what the
+ * row says, so a reworded key description should move the walk rather than
+ * break it - and a restated list would go on walking rows the title screen has
+ * stopped drawing.
+ *
+ * `JSON.parse` does the unescaping because the parts are JavaScript string
+ * literals whose only escape is a Unicode one, which JSON reads the same way. A
+ * part carrying a double quote would not survive that round trip, so it is
+ * checked rather than assumed.
+ */
+function instructionRows() {
+  const block = pageCode().match(/const instructions=\[([\s\S]*?)\];/);
+  assert.ok(block,
+    'renderTitleScreen no longer builds its key list as one `const instructions` array of '
+    + 'arrays, so the rows this case walks are not there to find - the walk wants pointing at '
+    + 'whatever shape replaced it rather than quietly passing on nothing');
+  const rows = [...block[1].matchAll(/\[([^\]]*)\]/g)].map(([, parts]) =>
+    [...parts.matchAll(/'([^']*)'/g)].map(([, part]) => {
+      assert.ok(!part.includes('"'),
+        `the key list holds a part carrying a double quote, ${part} - this reader unescapes a `
+        + 'part through JSON and cannot read one');
+      return JSON.parse(`"${part}"`);
+    }).join(''));
+  assert.ok(rows.length > 0,
+    'the key list reads as no rows at all, so there is nothing for this case to walk');
+  return rows;
+}
+
+/**
+ * Index to name, so an ink can be read back off a drawn buffer.
+ *
+ * A buffer stores `C`'s own numbers, which is what makes this case a reading of
+ * the drawing rather than of the source: a re-ink anywhere upstream of the row -
+ * in the function, in a wrapper it calls, in a constant either reads - arrives
+ * here as a different number.
+ */
+const INK_NAMES = Object.fromEntries(
+  Object.entries(browser.C).map(([name, index]) => [index, name])
+);
+
+/**
+ * The ink of every cell in a row that carries a letter, and the first column
+ * each was found at.
+ *
+ * A letter rather than a cell, because every row below is text laid into a
+ * border: the rule around it is CYAN, a blanked field is WHITE paper, and the
+ * title screen's starfield puts a period, a middle dot, an asterisk and a plus
+ * in GRAY across every row it reaches. None of those is something a player
+ * reads, and a walk over cells would weigh all of them.
+ */
+function rowInks(screen, y) {
+  const found = new Map();
+  for (let x = 0; x < screen.width; x++) {
+    const at = y * screen.width + x;
+    if (!/\p{L}/u.test(screen.chars[at])) continue;
+    const name = INK_NAMES[screen.fg[at]];
+    assert.ok(name,
+      `row ${y} column ${x} is drawn in colour ${screen.fg[at]}, which C has no name for - an `
+      + 'ink this file cannot name is an ink it cannot weigh');
+    if (!found.has(name)) found.set(name, x);
+  }
+  return found;
+}
+
+/** The first row of a buffer carrying a given string, or -1. */
+function rowWith(screen, text) {
+  for (let y = 0; y < screen.height; y++) {
+    if (rowText(screen, y).includes(text)) return y;
+  }
+  return -1;
+}
+
+/** A grid with room for the longest legend any of these three screens draws. */
+const LEGEND_GRID = { cols: 100, rows: 30 };
+
+/** A game at LEGEND_GRID with its starfield seeded, which every screen wants. */
+function legendGame() {
+  const game = new browser.Game();
+  game.state.screenWidth = LEGEND_GRID.cols;
+  game.state.screenHeight = LEGEND_GRID.rows;
+  game.initStars(LEGEND_GRID.cols, LEGEND_GRID.rows);
+  return game;
+}
+
+/** A buffer at LEGEND_GRID. */
+const legendScreen = () => new browser.ScreenBuffer(LEGEND_GRID.cols, LEGEND_GRID.rows);
+
+/**
+ * The floor a row of control text has to clear, and the one figure in this file
+ * that is a floor rather than a pinning.
+ *
+ * A floor is right here and wrong everywhere above, and the difference is what
+ * the assertion is for. The figures above are readings, so a figure that moves
+ * is the finding; this is a rule about where an instruction may be drawn, so the
+ * rule is what has to hold and the ink is free to change under it. 3:1 is WCAG's
+ * large-text minimum, which is the floor DESIGN_LANGUAGE.md already rules GRAY
+ * and LIGHT_INK[8] out against for the documentation site.
+ */
+const LEGEND_FLOOR = 3;
+
+/**
+ * Every row of screen text that tells a player which keys to press, read off a
+ * drawn buffer and held to the floor.
+ *
+ * **This is the case that was missing while four versions went on one decision.**
+ * 0.16.11 moved drawFooter's hint row and drawPauseOverlay's hint off GRAY and
+ * said in four places that it had moved all the control text; 0.16.12 found two
+ * more sites and moved those. Nothing in the suite could tell either time.
+ * `TEXT_CONTRAST` above holds what each ink measures and says nothing about
+ * which ink a row is drawn in, and test/menu-layout.test.mjs and
+ * test/versus.test.mjs read these same buffers for layout and never for colour.
+ * So the title screen's key descriptions and each versus half's legend could go
+ * back to GRAY at 2.82:1 with 990 cases staying green, which is exactly how both
+ * were missed in the first place.
+ *
+ * Written as a walk of the drawing rather than as a list of expected inks, and
+ * that is the point of it: it fails on GRAY by name without naming WHITE, so a
+ * later re-ink of any of these rows to a third legible colour passes unchanged.
+ * The negative control at the end is what keeps that honest - a floor no ink in
+ * the table falls under would pass on every arrangement, including the one this
+ * case exists to reject.
+ *
+ * Three sites, which is the set 0.16.11 and 0.16.12 moved between them, pinned
+ * together instead of one at a time. drawPauseOverlay's hint is the fourth and
+ * is held by the case above, against the label it sits under, which is a tighter
+ * claim than this floor.
+ */
+test('every row that tells a player which keys to press clears 3:1 in both schemes', () => {
+  const rows = [];
+
+  // The title screen's key list, on the one screen a player meets before
+  // pressing anything. Each row is found by its own text, so a row the title
+  // screen has stopped drawing fails here rather than being walked at whatever
+  // row the layout now puts something else on.
+  const title = legendScreen();
+  browser.renderTitleScreen(title, legendGame().state);
+  for (const line of instructionRows()) {
+    const y = rowWith(title, line);
+    assert.ok(y >= 0,
+      `the title screen's key list holds "${line}", which no row of the drawn screen carries - `
+      + 'either the row is being clipped at this width or it is not reaching the buffer at all');
+    rows.push({ where: `the title screen's key list, "${line}"`, screen: title, y });
+  }
+
+  // drawFooter's own hint row, in a run. Located by FOOTER_ROWS, which is the
+  // constant that function places it with, rather than by its text: the row has
+  // two forms and which one is drawn is a function of the width.
+  const run = legendGame();
+  run.startGame();
+  const playing = legendScreen();
+  browser.renderGame(playing, run.state);
+  const footerY = LEGEND_GRID.rows - browser.FOOTER_ROWS;
+  rows.push({ where: "drawFooter's control hint row in a run", screen: playing, y: footerY });
+
+  // And each versus half's own legend row, which drawVersus lays down itself
+  // rather than calling drawFooter - the site 0.16.11 missed, in the one mode
+  // where it is the only key legend on screen. Both halves write to one row, so
+  // both are checked for before the row is walked.
+  const layout = browser.versusLayout(LEGEND_GRID.cols, LEGEND_GRID.rows);
+  const versus = legendScreen();
+  new browser.VersusRound(4242, layout).render(versus);
+  for (let pilot = 0; pilot < 2; pilot++) {
+    const hint = browser.versusHintRow(pilot, layout.half);
+    assert.equal(rowWith(versus, hint), footerY,
+      `pilot ${pilot + 1}'s legend reads "${hint}" and is not on row ${footerY} of the drawn `
+      + 'round, where drawVersus puts it - a legend somewhere else, or nowhere, is a legend '
+      + 'this case is not weighing');
+  }
+  rows.push({ where: "each versus half's own key legend row", screen: versus, y: footerY });
+
+  for (const { where, screen, y } of rows) {
+    const inks = rowInks(screen, y);
+    assert.ok(inks.size > 0,
+      `${where} carries no lettered cell on row ${y}, so this case is weighing an empty row - `
+      + 'the row moved, or it is being drawn off the buffer');
+
+    for (const [ink, x] of inks) {
+      for (const scheme of ['dark', 'light']) {
+        const published = TEXT_CONTRAST[scheme][ink];
+        assert.ok(published !== undefined,
+          `${where} is drawn in C.${ink} at column ${x}, which TEXT_CONTRAST above has no `
+          + 'figure for - an ink nobody weighed is carrying an instruction');
+        assert.ok(published >= LEGEND_FLOOR,
+          `${scheme}: ${where} is drawn in C.${ink} at column ${x}, which reads `
+          + `${published}:1 against the paper of that scheme - under the ${LEGEND_FLOOR}:1 a `
+          + 'large-text minimum asks for, on text a player has to read to play at all');
+      }
+    }
+  }
+
+  // The negative control. GRAY is where all three of these rows were, and RED is
+  // the other figure in the table under the floor, so a floor admitting either
+  // would admit the state 0.16.11 and 0.16.12 were written to leave behind.
+  for (const quiet of ['GRAY', 'RED']) {
+    assert.ok(TEXT_CONTRAST.dark[quiet] < LEGEND_FLOOR,
+      `${quiet} reads ${TEXT_CONTRAST.dark[quiet]}:1 dark, which clears the `
+      + `${LEGEND_FLOOR}:1 this case holds the control rows to - so the floor no longer `
+      + 'rejects the ink those rows were drawn in, and the walk above passes on nothing');
   }
 });
 

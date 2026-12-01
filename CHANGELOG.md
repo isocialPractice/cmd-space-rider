@@ -1,6 +1,125 @@
 # Changelog
 
-> 24 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 26 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.13] - 2026-12-01
+
+### Added
+
+- **A case that reads the ink rather than the layout, for every row that tells a
+  player which keys to press.** 0.16.11 moved two of those rows off `GRAY` and
+  0.16.12 found two more, and the suite could not tell either time:
+  `TEXT_CONTRAST` holds what each ink measures and says nothing about which ink a
+  row is drawn in, while `test/menu-layout.test.mjs` and `test/versus.test.mjs`
+  read these same buffers for layout and never for colour. So the title screen's
+  key descriptions and each versus half's legend could have gone back to `GRAY`
+  at 2.82:1 with 990 cases staying green, which is how both were missed in the
+  first place - four versions on one decision. The new case in
+  `test/palette-contrast.test.mjs` renders the title screen, a run and a versus
+  round into a `ScreenBuffer`, finds each row by its own text or by the
+  `FOOTER_ROWS` the drawing places it with, and holds every cell carrying a
+  letter to **3:1** against the paper of both schemes. It is a walk of the
+  drawing rather than a list of expected inks, so it fails on `GRAY` by name
+  without naming `WHITE` and a later re-ink to a third legible colour passes
+  unchanged; a negative control asserts that `GRAY` at 2.82:1 and `RED` at 2.71:1
+  still fall under the floor, since a floor nothing in the table falls under
+  would pass on every arrangement. Three sites pinned together instead of one at
+  a time; `drawPauseOverlay`'s hint is the fourth and the pause-overlay case
+  already holds it against the label above it. It is the one floor in a file that
+  is otherwise all pinnings, and the header now says why that is the right shape
+  here and the wrong shape everywhere else in it.
+
+### Fixed
+
+- **The pause label leaned on a precedent that blinks three times as fast as it
+  pulses.** `drawPauseOverlay`'s comment took `BRIGHT_WHITE` for the dim rung
+  partly on "is the pair `[ NEW BEST ]` already blinks on for the same reason",
+  in both builds. The pair is the same and the reading is not, because the two
+  are driven at different rates. Counted off painted frames at 1400x900 rather
+  than taken from the sine: `[ PAUSED ]` runs `sin(uiTime*3)*0.5+0.5 > 0.3` and
+  came back 257 yellow frames to 143 white out of 400, **64.3% to 35.8%** against
+  the sine's own 63.1% to 36.9%, in unbroken spans of **1.34s and 0.75s**. The
+  banner is the half of that with nothing to count: `[ NEW BEST ]` runs
+  `sin(uiTime*10) > 0`, and a strict threshold at zero holds over exactly half of
+  every period, so its share is the sine's own **50% to 50%** in equal holds of
+  **0.31s**. The label therefore holds its white rung about **2.4x** as long as
+  the banner holds its own, across a hue step of 170 of rgb distance in dark. The
+  decision taken is that it still reads as one label pulsing: the box is the only
+  thing moving on a stopped screen and never changes its position or its text, so
+  a hold that long reads as the label breathing rather than as the label
+  reporting. The rate was the free lever - `sin(uiTime*3)` is that function's own
+  and nothing else reads it - and it was left alone deliberately, because a
+  faster pulse on a paused screen is a different kind of attention from a slow
+  one. Both rates are now written beside the precedent, so the next reader is not
+  sent to a 0.30s blink for a 0.75s hold. Both builds.
+- **The pause overlay's light-mode margin was a dark-mode margin left standing
+  for both schemes.** The re-ink clears the hint on stroke contrast in both, and
+  `test/palette-contrast.test.mjs` pins that, but light clears it on that measure
+  alone. Read at 1400x900 with `#crt` up, ink as the darkest pixel of a cell
+  against its own 90th-percentile paper: the label is **17.43:1** on the
+  `BRIGHT_WHITE` rung and **12.97:1** on the `BRIGHT_YELLOW` one against the
+  hint's **8.93:1**, which is the ordering the change was made for - but ink per
+  cell is 47.4 and 45.7 against 44.7, **1.06x and 1.02x**, and over the whole
+  element the hint is ahead, 402 against 365 on nine cells to eight. Dark gives
+  2.72x and 2.54x on the same measure. The comment's "ink per cell dead level in
+  both phases" described the state before the change and half of it still holds
+  after, which it did not say. Nothing moves: no rung is under a floor, and the
+  cheapest lever is the hint rather than the label - `LIGHT_INK`'s 11 at `#403200`
+  and 15 at `#101014` against 7's `#4a4a52`, where 15 is the deepest ink the
+  scheme has and 7 is three sites' ink, so buying this box a margin would re-ink
+  every text site `WHITE` draws. The per-cell figures are beside the ratios
+  instead.
+- **The far end's boundary with the shield bar is two cells of a hundred and
+  forty.** The depth ramp's comment makes that boundary part of a decision - "the
+  far band's own termination against the shield bar is what a player meets at the
+  top of the corridor" - and gives dE76 104 with the overlay up and 127 with it
+  off without saying how wide it is. Frozen at 1400x900 with `#crt` up, the
+  corridor's own top row carries **2** wall cells, at columns 67 and 73 of 140,
+  because `tunnelSpan` tapers the walls from 7 columns at the far end to 135 at
+  the mouth and `thickness` is 1 per side up there; the dE76 is measured on those
+  two cells. Over the **134** of the other 138 columns that carry the bar above
+  them - `barWidth` is `w - 4` drawn from `barStart` 2, so the bar runs columns
+  2..137 - the same height reads mean dE76 **84**, which is the HUD shield bar's
+  own bottom edge against the unpainted backdrop and is drawn whether or not a
+  corridor is under it. So the straight line across the screen belongs to the HUD
+  and the corridor contributes **1.4%** of it, which is a smaller argument for
+  moving the far end than a line across the screen would be. Both builds' copies
+  of the ramp comment now say so where the figure is quoted. Both builds.
+- **`LIGHT_INK`'s entry for 11 named two of the ten sites that draw it.** The
+  entry gained "11 carries both: the label's bright rung and the ' MUTED ' flag"
+  at 0.16.12, and `C.BRIGHT_YELLOW` reaches a buffer from **ten** places in
+  `index.html`: the combo multiplier, the `>> WARNING <<` banner, the boss's last
+  quarter of HP, the `[ NEW BEST ]` banner, the footer's mute strip, the pause
+  label's bright rung, the leaderboard's first place, the
+  `N E W   H I G H   S C O R E` row, `drawMuteLabel` and the versus result
+  panel's first line. "Both" is what made it wrong rather than short - anyone
+  retuning `LIGHT_INK[11]` on that sentence would re-ink two banners, a boss
+  readout, a combo multiplier and two first-place rows without being told. The
+  ten are now named the way the neon paragraph four lines below names its four,
+  with the pair's heading left as the derivation it records; the half of the
+  sentence about index 3 being drawn nowhere was right and stays.
+- **The title screen's key list enumerated three of five fragments.** The comment
+  above it, in both builds, said "every even part is a key name and every odd one
+  is prose, so the whole of ' - steer ship', ' - boost  |  ', ' - fire pulse
+  cannon' and the undivided `Dodge obstacles / Collect energy orbs / Survive!`
+  row" sat in `GRAY`. The odd parts of `instructions` are five and a row: `' or '`
+  joins `WASD` to `ARROWS` in the first row and the whole description of the
+  `Q / E` row is one, and both were `GRAY` and are `WHITE` now with the rest.
+  "The whole of" is what made it wrong rather than short. The enumeration is
+  dropped for the rule above it, which is exact on its own and sits three lines
+  under the array it describes, and what stood there is written out rather than
+  trimmed. Both builds.
+- **The list of what `GRAY` is left on is now the set, not an opening.** It stood
+  at six sites for two versions in `index.html`, five in `src/render.ts` and six
+  in `test/palette-contrast.test.mjs`, and missed the same two in all three: the
+  mine's dim blink phase, where `blink?C.BRIGHT_RED:C.GRAY` alternates on
+  `sin(time*8)`, and the rule drawn under an inactive name-entry slot, where
+  `active?ink:C.GRAY` draws the dash for every slot not being typed into.
+  Neither carries an instruction, so the headline claim held and the enumeration
+  under it did not. All three now name every `C.GRAY` either build draws, and
+  note that the starfield reaches the same ink by its index instead - two of the
+  five colours `makeStar` picks between being 8 - and say they are a set so the
+  next reader checks them rather than extending them. Both builds.
 
 ## [1.0.0-alpha.0.16.12] - 2026-11-29
 
@@ -5178,135 +5297,3 @@
   breakpoint bullet that measured the row, since the one is what the other does not
   guarantee. `docs/development.html` and `docs/project-structure.html` name the new
   check and the sheet-wide refusal in their accounts of the suite.
-
-## [0.7.7-alpha] - 2026-10-01
-
-### Fixed
-
-- The emphasis stripper added to the page-against-file check last turn reached
-  inside inline code. It ran before `flatten` drops the backticks, so it had no
-  way to tell a code span from prose and took the markers out of both: `` `__init__` ``
-  resolved to `` `init` `` on the file side while the page carried
-  `<code>__init__</code>` and resolved to `__init__`, reporting a block as
-  missing from a page that holds it verbatim. That is a false failure in the one
-  check written to catch real drift. The code spans are now held out of the
-  stripping, each one standing in as a single character while the markers are
-  taken off and put back afterwards, which is the order markdown itself resolves
-  the two in. The function is pinned on its own, because nothing in
-  `QUICKSTART.md` or `CHEATSHEET.md` carries a `*` or a `_` yet, so the check
-  that calls it never reaches it.
-- The same fault in the other direction, found reviewing the fix above. Taking
-  the spans aside by splitting the text at them and stripping each run of prose
-  between them separately keeps a marker that sits inside a span, which was the
-  reported half, and loses the pair that wraps one: `` **`--debug`** `` is
-  `**`, a span and `**`, so the two markers land in different runs, no pass sees
-  a pair, and both survive onto a side whose page writes them as
-  `<strong><code>` and carries neither. Measured on the helper: four shapes of
-  wrapped emphasis resolved to a file side the page could not match, so a block
-  carrying any of them was reported missing from a page holding it word for word.
-  `DESIGN_LANGUAGE.md` writes five of its list items that way, and the pairing is
-  read off `docs/project-structure.html`'s own "X.md as a page" lines, so the
-  next file published as a page brings the shape with it. Standing a span in as
-  one opaque character answers both halves at once, and all four shapes are
-  pinned beside the two that were.
-
-### Added
-
-- A check that the narrow layout shows every dropdown list, in both
-  `aria-expanded` states. `docs/assets/style.css` gives the narrow `.sub` a
-  `display: block`, and that one declaration is the only thing drawing the four
-  pages under Reference below the breakpoint - the reveal rule is keyed on
-  `aria-expanded="true"`, and last turn's script change clears that attribute on
-  the way down, which made the narrow rule load-bearing rather than a second
-  route. Nothing in the suite read either rule: taking `display: block` out left
-  472 of 472 passing with `Project Structure`, `Terminal Requirements`,
-  `How It Works` and `Cheatsheet` unreachable at every narrow width, which is
-  the 0.7.5 defect back. Both layouts are read, because the wide half alone
-  would not have caught it.
-- `test/page-style.test.mjs`, the resolver's own tests. One test file weighed
-  `specificity` before this one, `test/docs-site.test.mjs`, where the nav geometry
-  walk rests on the order it returns - and its only exercise there was the two
-  selectors that file's caret check names, so every count was trusted and none was
-  read. Two weigh it now. Three files read a stylesheet through the module for
-  what it says, two of them for lengths rather than for cascade order and one of
-  the three a probe rather than a test. It now pins a table of selectors
-  against the triples CSS weighs them at - the id, class, attribute,
-  pseudo-class, pseudo-element and `*` cases, and both colon spellings of all
-  four CSS2 pseudo-elements, since `a:before` weighs (0,0,2) as a pseudo-element
-  while `a:hover` weighs (0,1,1) as a pseudo-class - plus the comparator's
-  ordering of the caret pair that the specificity work was done for.
-
-### Changed
-
-- `specificity` in `test/page-style.mjs` throws on a selector carrying `:not(`,
-  `:is(`, `:where(` or `:has(` rather than answering. CSS takes the first three
-  from the most specific selector inside the parentheses and `:where()` from
-  nothing at all, while the pseudo-class pass counts any of the four as one
-  plain class - a plausible count, and sometimes the right one. The guard answers
-  for a selector a caller hands in; the sheet-wide half of it arrived in
-  0.7.8-alpha. It matches the colon, so `.has-sub`, which the site's nav is
-  full of, is not read as a `:has()`.
-
-## [0.7.6-alpha] - 2026-09-30
-
-### Fixed
-
-- A documentation-site dropdown left open on the wide layout kept its caret
-  after the window narrowed. The narrow block's
-  `.has-sub > button::after { content: "" }` is (0,1,2) and the top-level
-  `.has-sub > button[aria-expanded="true"]::after { content: "^" }` is (0,2,2),
-  and a media query contributes no specificity, so the narrow rule could not
-  reach the open state however the file was ordered. Reference is the one
-  dropdown button the narrow layout still shows, and it shows it as a static
-  label with `cursor: default` - so the label read `Reference ^`, advertising a
-  control that no longer toggles anything. The narrow block now blanks both
-  states.
-- The same sequence left `aria-expanded="true"` on that label. `docs/assets/docs.js`
-  set the attribute only while the wide query matched and had no listener to put
-  it back, so the state survived a resize onto a layout that cannot change it.
-  The script now closes every group when the layout changes under it.
-- The site's layout resolver in `test/docs-site.test.mjs` read any width query as
-  the narrow layout's. It matched on the property and not the bound, so a
-  `min-width` block would have been folded into the layout it is switched off in
-  and left out of the one it is switched on in - wrong in both directions at
-  once, and invisible while the stylesheet carried exactly one query. The bound
-  now decides: `max-width` is the narrow layout's half of the boundary and
-  `min-width` is the wide layout's.
-- The check that a page carries all of the file it is published from compared
-  prose and dropped every list item, so it read 6 of `QUICKSTART.md`'s 15 blocks
-  and 9 of `CHEATSHEET.md`'s 13. The gameplay list and the terminal-requirements
-  list were not compared against their pages at all: deleting a whole `<li>` from
-  `docs/quickstart.html` left the suite green. A bullet becomes `<li>` and
-  survives the normalizing the check already does, unlike a table or a fenced
-  block, so list items are now compared too - marker off, indented continuations
-  joined onto their item. Every one of the 13 was already on its page.
-
-### Added
-
-- Specificity to `test/page-style.mjs`, as the three counts CSS orders by. The
-  resolver folded rules in document order and modelled no specificity at all,
-  which is why the caret above could sit unseen while the bar-height walk was
-  built on top of the same module. `test/docs-site.test.mjs` now folds a
-  selector's rules the way the cascade does - specificity first, document order
-  breaking a tie - and asserts which `content` wins for
-  `.has-sub > button::after` in each layout and each `aria-expanded` state.
-- A check that the stylesheet names no width query the layout resolver cannot
-  place. It already asserted there was exactly one `max-width`; it now accounts
-  for every query naming a width, so a second bound at some other value fails as
-  the third layout it would be rather than being sorted into one of the two by
-  default. The leftover it looks for is any mention of a width rather than a
-  `width:` one, because media range syntax writes the bound as a comparison -
-  `(width <= 950px)` - and a guard keyed on the colon reads that as naming no
-  width at all and lets the block into neither layout.
-- A check that `docs/assets/docs.js` listens for the layout changing under it
-  and closes the groups when it does. The stylesheet can take the caret away,
-  but the attribute underneath it is the DOM's and only the script can clear it.
-
-### Changed
-
-- Emphasis markers are stripped from the file side of the page-against-file
-  check, alongside the inline code markers already dropped. `**x**` reaches the
-  page as `<strong>x</strong>` and the tags are gone from that side, so the first
-  paragraph to gain emphasis would have been reported as missing from a page
-  carrying it. Identifiers survive: a marker only opens emphasis where a word
-  character does not run into it, so `THEME_BG` and `snake_case` are left whole.

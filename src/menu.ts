@@ -309,16 +309,20 @@ export function renderTitleScreen(screen: ScreenBuffer, state: GameState): void 
 
   // The key names in BRIGHT_CYAN and what each key does in WHITE, which is the
   // hierarchy the row was always drawing and the second ink it was not. The
-  // descriptions were GRAY until 0.16.12 - every even part is a key name and
-  // every odd one is prose, so the whole of ' - steer ship', ' - boost  |  ',
-  // ' - fire pulse cannon' and the undivided 'Dodge obstacles / Collect energy
-  // orbs / Survive!' row sat in the quietest ink either renderer has, on the one
-  // screen a player meets before pressing anything. As the browser build
-  // resolves the indices that is 2.82:1 against the 3:1 a large-text minimum
-  // asks for; a terminal has whatever the emulator does, and the ordering is the
-  // same either way. drawFooter in `src/render.ts` says where the figures come
-  // from and what GRAY is left on. The keys stay the louder half of each line,
-  // so the row still reads as keys first.
+  // descriptions were GRAY until 0.16.12, which is the quietest ink either
+  // renderer has, on the one screen a player meets before pressing anything. As
+  // the browser build resolves the indices that is 2.82:1 against the 3:1 a
+  // large-text minimum asks for; a terminal has whatever the emulator does, and
+  // the ordering is the same either way.
+  //
+  // Which half of a row moved is the rule above and not a list: every even part
+  // is a key name and every odd one is prose, so the array three lines up says
+  // exactly what moved. An enumeration stood here instead and named three of the
+  // five odd fragments, missing ` or ` and the whole description of the Q / E
+  // row - a restatement nobody re-reads against the code, which is the third
+  // version this one decision has spent on one. drawFooter in `src/render.ts`
+  // says where the figures come from and what GRAY is left on. The keys stay the
+  // louder half of each line, so the row still reads as keys first.
   for (let i = 0; i < instructions.length; i++) {
     const parts = instructions[i];
     let line = '';

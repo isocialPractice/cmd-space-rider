@@ -221,9 +221,14 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     // is a hundredth, because its own +0.05 flare term is a hundred times the
     // light being compared. And the far end does not fade: every row of band 1
     // reads the same mean, dE76 0.00 end to end, and what it meets at the top of
-    // the corridor is the HUD shield bar at dE76 127. index.html carries the
-    // readings in full, including the CRT overlay's half of them, which this
-    // build has no counterpart for.
+    // the corridor is the HUD shield bar at dE76 127 - on two cells. The
+    // corridor's own top row carries 2 wall cells on that build's 140-column
+    // grid, because `tunnelSpan` tapers the walls from 7 columns at the far end
+    // to 135 at the mouth and `thickness` is 1 per side up there; over the other
+    // 138 columns the same height is the shield bar's own bottom edge against the
+    // unpainted backdrop at mean dE76 84, drawn whether or not a corridor is
+    // under it. index.html carries the readings in full, including the CRT
+    // overlay's half of them, which this build has no counterpart for.
     //
     // Recorded rather than repaired, and the three repairs are recorded with it
     // because the next reader will reach for one. Inks the two far bands cannot
@@ -232,7 +237,9 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     // from the backdrop at the cost of the corridor reading as dark at all; and
     // the far band's own termination against the shield bar is what a player
     // meets at the top of the corridor, so a decision about the far end is
-    // partly a decision about that boundary. All three change how the tunnel
+    // partly a decision about that boundary - and it is 2 cells of 140 wide, per
+    // the taper above, which is a smaller argument for moving the far end than a
+    // line across the screen would be. All three change how the tunnel
     // reads and want eyes on the screen rather than a figure. Neither of the
     // first two is free to pick a fifth glyph: test/warp.test.mjs walks outward
     // from `tunnelSpan` over this exact set of four, in both builds.
@@ -958,9 +965,16 @@ function drawFooter(screen: ScreenBuffer, state: GameState): void {
   // where the half of each line saying what the key does was GRAY while the key
   // names were BRIGHT_CYAN, in `src/menu.ts` here and in the browser build; and
   // that build's versus halves, which this one has no counterpart for. What GRAY
-  // is left on is quiet by design: the spent cells of the shield bar, the fading
-  // end of a particle, the ghost ship, an unselected menu row beside a cyan
-  // selected one, the detail-tier badge.
+  // is left on is quiet by design, and this is the set rather than a sample of
+  // it: the spent cells of the shield bar, the fading end of a particle, the
+  // ghost ship, the mine's dim blink phase, the rule drawn under an inactive
+  // name-entry slot in `src/menu.ts`, an unselected debug-menu row beside a cyan
+  // selected one, the detail-tier badge. That is every `C.GRAY` either file
+  // here draws; the starfield reaches the same ink by its index instead, two of
+  // the five colours `makeStar` picks between being 8. Written as the set
+  // because a sample is what drifted - the list stood at five for two versions
+  // with the mine and the name-entry rule missing the whole time, and index.html
+  // carries the same sentence for its own sites.
   //
   // test/palette-contrast.test.mjs holds the figures above - GRAY's two, WHITE's
   // two, and every other ink either renderer writes text in - against
@@ -1076,9 +1090,29 @@ function drawPauseOverlay(screen: ScreenBuffer, state: GameState): void {
   //
   // So the dim rung moved, which was the cheaper of the two ends - YELLOW was the
   // only thing in the box under the hint. BRIGHT_WHITE at 21:1 takes it, which
-  // keeps a pulse rather than flattening the label to one ink, and is the pair
-  // [ NEW BEST ] already blinks on for the same reason. Yellow stays the label's
-  // colour for 63.1% of the cycle, since `pulse > 0.3` is the longer half.
+  // keeps a pulse rather than flattening the label to one ink. Yellow stays the
+  // label's colour for 63.1% of the cycle, since `pulse > 0.3` is the longer half.
+  //
+  // `[ NEW BEST ]` carries the same pair, and the rate is written beside it here
+  // because the pair on its own sends the next reader to the wrong reading. That
+  // banner blinks on `sin(uiTime * 10) > 0` and this label pulses on the line
+  // above: counted off the browser build's painted frames, the banner holds each
+  // ink for 0.33s and 0.30s at 55.6% to 44.4%, and this label for 1.34s and 0.75s
+  // at 64.3% to 35.8%, so the label holds its white rung 2.5x as long as the
+  // banner holds its own. Taken as one label pulsing rather than as two states of
+  // something, and the rate stays: the box is the only thing moving on a stopped
+  // screen and it never changes its position or its text, so a hold that long
+  // reads as the label breathing and not as the label reporting. `sin(uiTime * 3)`
+  // is this function's own and nothing else reads it, so the rate was the free
+  // lever and was left alone on purpose - a faster pulse on a paused screen is a
+  // different kind of attention from a slow one.
+  //
+  // The browser build's own screen says the ordering is the stroke's alone on
+  // paper: on that scheme the label out-reads its hint 17.43:1 and 12.97:1 to
+  // 8.93:1 by stroke and only 1.06x and 1.02x by ink per cell, where dark gives
+  // 2.72x and 2.54x. index.html carries that reading in full. A terminal has no
+  // light scheme and no overlay, so none of it reaches this build; the ordering it
+  // leaves standing is the one above.
   //
   // The ratios are the browser build's, as every ratio in this file is - a
   // terminal resolves these indices through its emulator - but the ordering they
