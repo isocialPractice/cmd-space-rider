@@ -41,11 +41,13 @@
 // bands against the backdrop and their ordering, the tightest band-to-band pair,
 // the far-to-near span, every ink the renderer writes text in against the paper
 // of each scheme, the pause overlay's two rows against each other, every row of
-// control text against the 3:1 floor - the title screen's key list, drawFooter's
-// hint row and each versus half's own legend - and the CRT overlay's two alphas
-// and its period. The bands are weighed in dark alone, which is the scheme
-// index.html publishes them in; the text inks, the pause rows and the legends
-// are weighed in both.
+// control text against the 3:1 floor - the title screen's key list and its start
+// prompt, the debug menu's navigation hint, the name entry's hint row, the game
+// over screen's relaunch prompt and drawFooter's hint row, in both builds, plus
+// each versus half's own legend and the split-screen label in the build that has
+// them - and the CRT overlay's two alphas and its period. The bands are weighed
+// in dark alone, which is the scheme index.html publishes them in; the text
+// inks, the pause rows and the legends are weighed in both.
 //
 // **The CRT overlay's composite is out of scope, and that is a finding rather
 // than a gap.** `#crt` is CSS over the canvas, so the two alphas are read off
@@ -62,18 +64,30 @@
 // change to either fails here and sends the next reader back to take the
 // composite in a browser again.
 //
-// Nothing here pairs with test/parity.test.mjs. `themePalette` and the light
-// scheme are the browser build's alone, and a terminal's colours belong to its
-// emulator.
+// Every figure here is the browser build's, and one case is not a figure.
+// `themePalette` and the light scheme are that build's alone, and a terminal's
+// colours belong to its emulator, so nothing below reads a hex out of src/ or
+// out/. The control legends case at the foot of the file still weighs both
+// builds, because what it holds is which `C` index an instruction may be drawn
+// in rather than what that index measures, and the index is shared -
+// test/parity.test.mjs asserts the two builds' `C` maps name the same number for
+// every colour. The hex that turns an index into a ratio stays the browser's,
+// and what a terminal shows is its emulator's; what carries over is the
+// ordering, which is the reasoning src/render.ts's own comment above that
+// build's hint row states at length. Until 0.16.14 that case loaded the browser
+// engine alone, so putting src/render.ts's hint row back to C.GRAY left every
+// case in the suite passing.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 import { REPO_ROOT, loadBrowserEngine, fakeStorage, rowText } from './helpers.mjs';
 import { pageStyle } from './page-style.mjs';
 
+const require = createRequire(import.meta.url);
 const browser = loadBrowserEngine(fakeStorage());
 const html = readFileSync(join(REPO_ROOT, 'index.html'), 'utf8');
 
@@ -619,8 +633,8 @@ test("the pause overlay's label outranks its hint on both rungs of the pulse", (
 // ----- The control legends -----
 
 /**
- * The title screen's key list, read off the page's own array: one string per
- * row, with the parts joined the way the drawing joins them.
+ * The title screen's key list, read off a build's own array: one string per row,
+ * with the parts joined the way the drawing joins them.
  *
  * Read rather than restated, for the reason `tunnelBands` and `pauseRows` are.
  * What the case below weighs is which ink a row is drawn in and never what the
@@ -628,13 +642,20 @@ test("the pause overlay's label outranks its hint on both rungs of the pulse", (
  * break it - and a restated list would go on walking rows the title screen has
  * stopped drawing.
  *
+ * One reader for both builds, which is why it takes the source rather than
+ * reaching for `pageCode()` itself. The array is written out the same way in
+ * index.html and in out/menu.js, so a second reader would be a second thing to
+ * keep in step with the drawing - which is the defect shape this file exists to
+ * close. The spacing around the `=` is the only difference, tsc having put it
+ * back in.
+ *
  * `JSON.parse` does the unescaping because the parts are JavaScript string
  * literals whose only escape is a Unicode one, which JSON reads the same way. A
  * part carrying a double quote would not survive that round trip, so it is
  * checked rather than assumed.
  */
-function instructionRows() {
-  const block = pageCode().match(/const instructions=\[([\s\S]*?)\];/);
+function instructionRows(source) {
+  const block = source.match(/const instructions\s*=\s*\[([\s\S]*?)\];/);
   assert.ok(block,
     'renderTitleScreen no longer builds its key list as one `const instructions` array of '
     + 'arrays, so the rows this case walks are not there to find - the walk wants pointing at '
@@ -658,9 +679,14 @@ function instructionRows() {
  * the drawing rather than of the source: a re-ink anywhere upstream of the row -
  * in the function, in a wrapper it calls, in a constant either reads - arrives
  * here as a different number.
+ *
+ * Built per build rather than once, because a terminal buffer holds the numbers
+ * out/types.js gave it. The two maps agree, and test/parity.test.mjs is where
+ * that is asserted; taking one build's map for the other would quietly read a
+ * disagreement as an ink.
  */
-const INK_NAMES = Object.fromEntries(
-  Object.entries(browser.C).map(([name, index]) => [index, name])
+const inkNames = (C) => Object.fromEntries(
+  Object.entries(C).map(([name, index]) => [index, name])
 );
 
 /**
@@ -673,12 +699,12 @@ const INK_NAMES = Object.fromEntries(
  * in GRAY across every row it reaches. None of those is something a player
  * reads, and a walk over cells would weigh all of them.
  */
-function rowInks(screen, y) {
+function rowInks(screen, y, names) {
   const found = new Map();
   for (let x = 0; x < screen.width; x++) {
     const at = y * screen.width + x;
     if (!/\p{L}/u.test(screen.chars[at])) continue;
-    const name = INK_NAMES[screen.fg[at]];
+    const name = names[screen.fg[at]];
     assert.ok(name,
       `row ${y} column ${x} is drawn in colour ${screen.fg[at]}, which C has no name for - an `
       + 'ink this file cannot name is an ink it cannot weigh');
@@ -695,20 +721,93 @@ function rowWith(screen, text) {
   return -1;
 }
 
-/** A grid with room for the longest legend any of these three screens draws. */
+/** A grid with room for the longest legend any of these screens draws. */
 const LEGEND_GRID = { cols: 100, rows: 30 };
 
-/** A game at LEGEND_GRID with its starfield seeded, which every screen wants. */
-function legendGame() {
-  const game = new browser.Game();
-  game.state.screenWidth = LEGEND_GRID.cols;
-  game.state.screenHeight = LEGEND_GRID.rows;
-  game.initStars(LEGEND_GRID.cols, LEGEND_GRID.rows);
-  return game;
-}
+/**
+ * The two builds, each with everything the control legends case draws from it.
+ *
+ * The terminal build is here because the floor held one side of the repository
+ * until 0.16.14. The case loaded the browser engine alone, so `src/render.ts`'s
+ * own hint row - the one control legend with no assertion of any kind on its
+ * ink - could go back to `C.GRAY` with every case in the suite still passing.
+ * Its title screen was covered only by inference: `test/parity.test.mjs` reads
+ * the two builds' title buffers against each other, so a re-ink of both at once
+ * failed on the browser side and a re-ink of the terminal side alone failed as a
+ * disagreement rather than as a contrast failure.
+ *
+ * `code` is the build's own source, for `instructionRows`. index.html is read
+ * through `pageCode()` for the reason that function gives; out/menu.js is read
+ * raw, because the only `const instructions` in it is the array.
+ *
+ * The versus mode is the browser build's alone - `drawVersus` and
+ * `drawVersusHint` are the page's own, and the terminal build has no counterpart
+ * for either - so those two rows are listed on that build and nowhere else.
+ */
+const LEGEND_BUILDS = [
+  {
+    name: 'terminal',
+    Game: require(join(REPO_ROOT, 'out', 'game.js')).Game,
+    ScreenBuffer: require(join(REPO_ROOT, 'out', 'screen.js')).ScreenBuffer,
+    renderGame: require(join(REPO_ROOT, 'out', 'render.js')).renderGame,
+    menu: require(join(REPO_ROOT, 'out', 'menu.js')),
+    C: require(join(REPO_ROOT, 'out', 'types.js')).C,
+    code: readFileSync(join(REPO_ROOT, 'out', 'menu.js'), 'utf8'),
+    versus: null,
+  },
+  {
+    name: 'browser',
+    Game: browser.Game,
+    ScreenBuffer: browser.ScreenBuffer,
+    renderGame: browser.renderGame,
+    menu: browser,
+    C: browser.C,
+    code: pageCode(),
+    versus: browser,
+  },
+];
 
-/** A buffer at LEGEND_GRID. */
-const legendScreen = () => new browser.ScreenBuffer(LEGEND_GRID.cols, LEGEND_GRID.rows);
+/**
+ * The three prompt rows this case locates by their text, restated here.
+ *
+ * Restated rather than read, which `instructionRows` is not, and the difference
+ * is what each one is. A key list is data the drawing walks, so reading it keeps
+ * the walk pointed at whatever the screen now draws. A prompt is one literal
+ * inside one function, and the row's text is the only handle on it there is -
+ * so a copy here is a copy that fails loudly when the screen stops drawing it,
+ * which is the right answer: a prompt nobody can find is a prompt nobody is
+ * weighing. test/menu-layout.test.mjs holds the navigation hint the same way.
+ */
+const START_PROMPT = '[ PRESS ENTER TO LAUNCH ]';
+const NAV_HINT = '[ \u2191\u2193 SELECT \u2022 ENTER LAUNCH ]';
+const RELAUNCH_PROMPT = '[ PRESS ENTER TO RELAUNCH ]';
+
+/**
+ * The fragment of drawFooter's hint row that both of its forms carry.
+ *
+ * The row has two forms and which one is drawn is a function of the width, so
+ * the full string is not a handle on it. This fragment is in both, which makes
+ * the row findable by text in either build - and findable by text is what the
+ * terminal arm needs, since that build keeps `FOOTER_ROWS` to itself.
+ */
+const HINT_FRAGMENT = 'P:Pause';
+
+/**
+ * The two readings of `sin(time * 3) * 0.5 + 0.5` either side of the 0.3 the
+ * four pulsing prompts test it against.
+ *
+ * Every one of them - the start prompt, the navigation hint, the name entry's
+ * hint row and the relaunch prompt - pulses BRIGHT_GREEN against GREEN on that
+ * one expression, so one pair of clock readings drives all four. Both phases are
+ * walked because a floor that saw one of them would pass a prompt whose dim half
+ * had gone somewhere nobody meant, which is the whole failure this case is for.
+ * The same two readings are what test/menu-layout.test.mjs drives the navigation
+ * hint's pulse with.
+ */
+const PULSE_PHASES = [
+  { name: 'lit', time: 0 },
+  { name: 'dim', time: Math.PI / 2 },
+];
 
 /**
  * The floor a row of control text has to clear, and the one figure in this file
@@ -723,20 +822,167 @@ const legendScreen = () => new browser.ScreenBuffer(LEGEND_GRID.cols, LEGEND_GRI
  */
 const LEGEND_FLOOR = 3;
 
+/** A game at LEGEND_GRID with its starfield seeded, which every screen wants. */
+function legendGame(build) {
+  const game = new build.Game();
+  game.state.screenWidth = LEGEND_GRID.cols;
+  game.state.screenHeight = LEGEND_GRID.rows;
+  game.initStars(LEGEND_GRID.cols, LEGEND_GRID.rows);
+  return game;
+}
+
+/** A buffer at LEGEND_GRID. */
+const legendScreen = (build) => new build.ScreenBuffer(LEGEND_GRID.cols, LEGEND_GRID.rows);
+
+/**
+ * Every row of a build's screen text that tells a player which keys to press,
+ * each paired with the buffer it was drawn into and the row it landed on.
+ *
+ * A row is located by its own text wherever the text is a handle on it, so a
+ * screen that has stopped drawing one fails here rather than being walked at
+ * whatever row the layout now puts something else on.
+ */
+function legendRows(build) {
+  const names = inkNames(build.C);
+  const rows = [];
+  const add = (where, screen, y) => rows.push({ where, screen, y, names });
+
+  // The title screen, on the one screen a player meets before pressing
+  // anything: the key list, and the start prompt under it on both rungs of its
+  // pulse.
+  for (const phase of PULSE_PHASES) {
+    const game = legendGame(build);
+    game.state.time = phase.time;
+    const title = legendScreen(build);
+    build.menu.renderTitleScreen(title, game.state);
+
+    if (phase.name === 'lit') {
+      for (const line of instructionRows(build.code)) {
+        const y = rowWith(title, line);
+        assert.ok(y >= 0,
+          `${build.name}: the title screen's key list holds "${line}", which no row of the `
+          + 'drawn screen carries - either the row is being clipped at this width or it is not '
+          + 'reaching the buffer at all');
+        add(`the title screen's key list, "${line}"`, title, y);
+      }
+    }
+
+    const promptY = rowWith(title, START_PROMPT);
+    assert.ok(promptY >= 0,
+      `${build.name}: the title screen draws no row carrying "${START_PROMPT}" at t=`
+      + `${phase.time} - the start prompt moved, or its text did, and this case is not `
+      + 'weighing it');
+    add(`the title screen's start prompt, ${phase.name} phase`, title, promptY);
+  }
+
+  // The debug menu's navigation hint and the game over screen's relaunch
+  // prompt, both on the same pulse.
+  for (const phase of PULSE_PHASES) {
+    for (const [screenName, render, text] of [
+      ["the debug menu's navigation hint", build.menu.renderDebugMenu, NAV_HINT],
+      ["the game over screen's relaunch prompt", build.menu.renderGameOver, RELAUNCH_PROMPT],
+    ]) {
+      const game = legendGame(build);
+      game.state.time = phase.time;
+      const screen = legendScreen(build);
+      render(screen, game.state);
+      const y = rowWith(screen, text);
+      assert.ok(y >= 0,
+        `${build.name}: ${screenName} reads "${text}" and no row of the drawn screen carries `
+        + `it at t=${phase.time} - a prompt somewhere else, or nowhere, is a prompt this case `
+        + 'is not weighing');
+      add(`${screenName}, ${phase.name} phase`, screen, y);
+    }
+  }
+
+  // The name entry screen's hint row, which has two forms of its own and so is
+  // located by the one the build would draw at this width.
+  for (const phase of PULSE_PHASES) {
+    const game = legendGame(build);
+    game.state.time = phase.time;
+    const entry = legendScreen(build);
+    build.menu.renderNameEntry(entry, game.state);
+    const hint = build.menu.nameEntryHint(LEGEND_GRID.cols);
+    const y = rowWith(entry, hint);
+    assert.ok(y >= 0,
+      `${build.name}: the name entry screen's hint row reads "${hint}" at this width and no `
+      + `row of the drawn screen carries it at t=${phase.time}`);
+    add(`the name entry screen's hint row, ${phase.name} phase`, entry, y);
+  }
+
+  // drawFooter's own hint row, in a run. Located by the fragment both of its
+  // forms carry rather than by FOOTER_ROWS, so the terminal build - which keeps
+  // that constant to itself - is found the same way the browser build is.
+  const run = legendGame(build);
+  run.startGame();
+  const playing = legendScreen(build);
+  build.renderGame(playing, run.state);
+  const footerY = rowWith(playing, HINT_FRAGMENT);
+  assert.ok(footerY >= 0,
+    `${build.name}: no row of a drawn run carries "${HINT_FRAGMENT}", so drawFooter's control `
+    + 'hint row is not where this case can find it - the row is being clipped at this width, '
+    + 'or both of its forms were reworded');
+  add("drawFooter's control hint row in a run", playing, footerY);
+
+  if (!build.versus) return rows;
+
+  // And the versus mode's two rows, which the page lays down itself: each half's
+  // own key legend - the site 0.16.11 missed, in the one mode where it is the
+  // only key legend on screen - and the split-screen label on the title screen
+  // that names the key opening the mode at all.
+  const layout = build.versus.versusLayout(LEGEND_GRID.cols, LEGEND_GRID.rows);
+  const versus = legendScreen(build);
+  new build.versus.VersusRound(4242, layout).render(versus);
+  for (let pilot = 0; pilot < 2; pilot++) {
+    const hint = build.versus.versusHintRow(pilot, layout.half);
+    assert.equal(rowWith(versus, hint), LEGEND_GRID.rows - build.versus.FOOTER_ROWS,
+      `pilot ${pilot + 1}'s legend reads "${hint}" and is not on the row drawVersus puts it `
+      + 'on - a legend somewhere else, or nowhere, is a legend this case is not weighing');
+  }
+  add("each versus half's own key legend row", versus, LEGEND_GRID.rows - build.versus.FOOTER_ROWS);
+
+  const label = build.versus.versusHintText(LEGEND_GRID.cols);
+  const titled = legendScreen(build);
+  build.menu.renderTitleScreen(titled, legendGame(build).state);
+  build.versus.drawVersusHint(titled, layout);
+  const labelY = rowWith(titled, label);
+  assert.ok(labelY >= 0,
+    `the split-screen label reads "${label}" at this width and no row of the drawn title `
+    + 'screen carries it - drawVersusHint draws nothing where a round would not open, and a '
+    + 'round opens at this size');
+  add('the title screen\'s split-screen label', titled, labelY);
+
+  return rows;
+}
+
 /**
  * Every row of screen text that tells a player which keys to press, read off a
- * drawn buffer and held to the floor.
+ * drawn buffer and held to the floor, in both builds.
  *
  * **This is the case that was missing while four versions went on one decision.**
  * 0.16.11 moved drawFooter's hint row and drawPauseOverlay's hint off GRAY and
  * said in four places that it had moved all the control text; 0.16.12 found two
  * more sites and moved those. Nothing in the suite could tell either time.
  * `TEXT_CONTRAST` above holds what each ink measures and says nothing about
- * which ink a row is drawn in, and test/menu-layout.test.mjs and
- * test/versus.test.mjs read these same buffers for layout and never for colour.
- * So the title screen's key descriptions and each versus half's legend could go
- * back to GRAY at 2.82:1 with 990 cases staying green, which is exactly how both
- * were missed in the first place.
+ * which ink a row is drawn in, and neither test/menu-layout.test.mjs nor
+ * test/versus.test.mjs pins the ink of a row that carries an instruction.
+ *
+ * **Both of those files read `fg`,** which is worth saying in those words: this
+ * docstring rested on their reading these buffers for layout and never for
+ * colour until 0.16.14, and a reader checking that found three counterexamples
+ * in the first two files they opened. What neither reads is a legend.
+ * test/menu-layout.test.mjs:256 takes the debug menu's navigation hint at two
+ * clock readings and asserts only that the two differ - a control row's colour
+ * read for movement rather than for legibility, which would have passed on any
+ * two inks at all, and is the nearest thing the suite already had to this case.
+ * test/versus.test.mjs:166 asserts a synthetic buffer's `fg` and `bg` survive a
+ * `blit`. And test/versus.test.mjs:987 does pin inks off a drawn round - the
+ * score in BRIGHT_CYAN, a shield in BRIGHT_RED at 12% and BRIGHT_GREEN at 80% -
+ * but on the half's own HUD reading row, where the ink is the reading rather
+ * than the legibility of it. The legend row under that one is what nothing
+ * weighed. So the title screen's key descriptions and each versus half's legend
+ * could have gone back to GRAY at 2.82:1 with 990 cases staying green, which is
+ * exactly how both were missed in the first place.
  *
  * Written as a walk of the drawing rather than as a list of expected inks, and
  * that is the point of it: it fails on GRAY by name without naming WHITE, so a
@@ -745,77 +991,52 @@ const LEGEND_FLOOR = 3;
  * the table falls under would pass on every arrangement, including the one this
  * case exists to reject.
  *
- * Three sites, which is the set 0.16.11 and 0.16.12 moved between them, pinned
- * together instead of one at a time. drawPauseOverlay's hint is the fourth and
- * is held by the case above, against the label it sits under, which is a tighter
- * claim than this floor.
+ * **This is the set the published rule names, not a sample of it.** 0.16.13 left
+ * it at three rows of one build while `docs/development.html` published the
+ * floor as a rule about every row that tells a player which keys to press. Five
+ * rows did exactly that and sat outside it - the title screen's start prompt,
+ * the split-screen label, the debug menu's navigation hint, the name entry's
+ * hint row and the relaunch prompt - and the terminal build's own hint row was
+ * the one control legend in the repository with no assertion of any kind on its
+ * ink. Nothing was under the floor: four of the five are BRIGHT_GREEN at 15.82:1
+ * against GREEN at 6.75:1 on their two pulse rungs, and the split-screen label
+ * is BRIGHT_MAGENTA at 8:1. What failed was the claim, and a sample written as a
+ * set is the defect this release spent five entries closing elsewhere.
+ *
+ * drawPauseOverlay's hint is the one control row not walked here, and it is held
+ * by the case above against the label it sits under, which is a tighter claim
+ * than this floor.
  */
 test('every row that tells a player which keys to press clears 3:1 in both schemes', () => {
-  const rows = [];
+  for (const build of LEGEND_BUILDS) {
+    const rows = legendRows(build);
+    assert.ok(rows.length > 0, `${build.name}: no control row was collected at all`);
 
-  // The title screen's key list, on the one screen a player meets before
-  // pressing anything. Each row is found by its own text, so a row the title
-  // screen has stopped drawing fails here rather than being walked at whatever
-  // row the layout now puts something else on.
-  const title = legendScreen();
-  browser.renderTitleScreen(title, legendGame().state);
-  for (const line of instructionRows()) {
-    const y = rowWith(title, line);
-    assert.ok(y >= 0,
-      `the title screen's key list holds "${line}", which no row of the drawn screen carries - `
-      + 'either the row is being clipped at this width or it is not reaching the buffer at all');
-    rows.push({ where: `the title screen's key list, "${line}"`, screen: title, y });
-  }
+    for (const { where, screen, y, names } of rows) {
+      const inks = rowInks(screen, y, names);
+      assert.ok(inks.size > 0,
+        `${build.name}: ${where} carries no lettered cell on row ${y}, so this case is `
+        + 'weighing an empty row - the row moved, or it is being drawn off the buffer');
 
-  // drawFooter's own hint row, in a run. Located by FOOTER_ROWS, which is the
-  // constant that function places it with, rather than by its text: the row has
-  // two forms and which one is drawn is a function of the width.
-  const run = legendGame();
-  run.startGame();
-  const playing = legendScreen();
-  browser.renderGame(playing, run.state);
-  const footerY = LEGEND_GRID.rows - browser.FOOTER_ROWS;
-  rows.push({ where: "drawFooter's control hint row in a run", screen: playing, y: footerY });
-
-  // And each versus half's own legend row, which drawVersus lays down itself
-  // rather than calling drawFooter - the site 0.16.11 missed, in the one mode
-  // where it is the only key legend on screen. Both halves write to one row, so
-  // both are checked for before the row is walked.
-  const layout = browser.versusLayout(LEGEND_GRID.cols, LEGEND_GRID.rows);
-  const versus = legendScreen();
-  new browser.VersusRound(4242, layout).render(versus);
-  for (let pilot = 0; pilot < 2; pilot++) {
-    const hint = browser.versusHintRow(pilot, layout.half);
-    assert.equal(rowWith(versus, hint), footerY,
-      `pilot ${pilot + 1}'s legend reads "${hint}" and is not on row ${footerY} of the drawn `
-      + 'round, where drawVersus puts it - a legend somewhere else, or nowhere, is a legend '
-      + 'this case is not weighing');
-  }
-  rows.push({ where: "each versus half's own key legend row", screen: versus, y: footerY });
-
-  for (const { where, screen, y } of rows) {
-    const inks = rowInks(screen, y);
-    assert.ok(inks.size > 0,
-      `${where} carries no lettered cell on row ${y}, so this case is weighing an empty row - `
-      + 'the row moved, or it is being drawn off the buffer');
-
-    for (const [ink, x] of inks) {
-      for (const scheme of ['dark', 'light']) {
-        const published = TEXT_CONTRAST[scheme][ink];
-        assert.ok(published !== undefined,
-          `${where} is drawn in C.${ink} at column ${x}, which TEXT_CONTRAST above has no `
-          + 'figure for - an ink nobody weighed is carrying an instruction');
-        assert.ok(published >= LEGEND_FLOOR,
-          `${scheme}: ${where} is drawn in C.${ink} at column ${x}, which reads `
-          + `${published}:1 against the paper of that scheme - under the ${LEGEND_FLOOR}:1 a `
-          + 'large-text minimum asks for, on text a player has to read to play at all');
+      for (const [ink, x] of inks) {
+        for (const scheme of ['dark', 'light']) {
+          const published = TEXT_CONTRAST[scheme][ink];
+          assert.ok(published !== undefined,
+            `${build.name}: ${where} is drawn in C.${ink} at column ${x}, which TEXT_CONTRAST `
+            + 'above has no figure for - an ink nobody weighed is carrying an instruction');
+          assert.ok(published >= LEGEND_FLOOR,
+            `${build.name}, ${scheme}: ${where} is drawn in C.${ink} at column ${x}, which `
+            + `reads ${published}:1 against the paper of that scheme - under the `
+            + `${LEGEND_FLOOR}:1 a large-text minimum asks for, on text a player has to read `
+            + 'to play at all');
+        }
       }
     }
   }
 
-  // The negative control. GRAY is where all three of these rows were, and RED is
-  // the other figure in the table under the floor, so a floor admitting either
-  // would admit the state 0.16.11 and 0.16.12 were written to leave behind.
+  // The negative control. GRAY is where four of these rows were, and RED is the
+  // other figure in the table under the floor, so a floor admitting either would
+  // admit the state 0.16.11 and 0.16.12 were written to leave behind.
   for (const quiet of ['GRAY', 'RED']) {
     assert.ok(TEXT_CONTRAST.dark[quiet] < LEGEND_FLOOR,
       `${quiet} reads ${TEXT_CONTRAST.dark[quiet]}:1 dark, which clears the `

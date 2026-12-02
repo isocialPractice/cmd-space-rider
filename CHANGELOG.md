@@ -1,6 +1,121 @@
 # Changelog
 
-> 26 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 27 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.14] - 2026-12-02
+
+### Changed
+
+- **The 3:1 floor now holds both builds and every row the published rule names.**
+  0.16.13 added the floor and left it at three rows of the browser build, while
+  `docs/development.html` published it as a rule about every row of screen text
+  that tells a player which keys to press. Two gaps followed from that. The
+  terminal build's own hint row was the one control legend in the repository with
+  no assertion of any kind on its ink - putting `src/render.ts` back to `C.GRAY`
+  left 992 of 992 cases passing - and its title screen was covered only by
+  inference, since `test/parity.test.mjs` compares the two builds' title buffers
+  cell for cell and so catches a re-ink of both at once on the browser side alone
+  and a re-ink of the terminal side alone as a disagreement rather than as a
+  contrast failure. Separately, five rows that tell a player which keys to press
+  sat outside the walk: the title screen's start prompt, the split-screen label,
+  the debug menu's navigation hint, the name entry's hint row and the relaunch
+  prompt. Nothing was under the floor - four of the five pulse `BRIGHT_GREEN` at
+  15.82:1 against `GREEN` at 6.75:1 and the label is `BRIGHT_MAGENTA` at 8:1 - so
+  no screen was wrong; what failed was the claim, which is a sample written as a
+  set. The case now loads the terminal build beside the browser one and walks
+  every control row in each: the key list, the start prompt, the navigation hint,
+  the name entry's hint row, the relaunch prompt and `drawFooter`'s hint row in a
+  run, plus each versus half's legend and the split-screen label in the build
+  that has them. Each of the four pulsing prompts is walked on both rungs of its
+  pulse, since all four turn on `sin(time * 3) * 0.5 + 0.5` against 0.3 and a
+  floor that saw one rung would pass a prompt whose other half had gone somewhere
+  nobody meant. `instructionRows` became one reader taking a build's source
+  rather than two readers of one array; `INK_NAMES` became per build, because a
+  terminal buffer holds the numbers `out/types.js` gave it and taking one build's
+  map for the other would read a disagreement as an ink. What the floor holds is
+  which `C` index an instruction may be drawn in rather than what that index
+  measures, and the index is shared - `test/parity.test.mjs` asserts the two
+  builds' maps name the same number for every colour - so the hex that turns an
+  index into a ratio stays the browser's, as every figure in that file is.
+  `docs/development.html` now publishes the set it walks.
+
+### Fixed
+
+- **`[ NEW BEST ]`'s duty was a count of a window too short to divide.**
+  `drawPauseOverlay`'s comment said the banner "came back 55.6% yellow to 44.4%
+  white in unbroken spans of 0.33s and 0.30s", in both builds. `sin(uiTime * 10)
+  > 0` holds over exactly half of every period, so the share is 50% by
+  construction and the two holds are the same length: three cycles will not
+  divide into a lopsided answer, and the arithmetic of a short window is what
+  produced one. Both builds now say 50% to 50% in unbroken spans of about 0.31s
+  each, and say that each share is its own sine's rather than a count. The
+  conclusion the figure was quoted for is unchanged and was confirmed on a
+  screen: the label's own 64.3% to 35.8% in spans of 1.34s and 0.75s is inside
+  the band a 400-frame watch of its sine has, and 0.772s against 0.313s is 2.47x,
+  so "2.5x as long" holds. `test/browser-engine.test.mjs` counts both duties off
+  painted buffers at the engine's own fixed frame and holds the ratio between 2x
+  and 3x, so neither figure has to be taken on a screen again.
+- **The label's hue step was given for dark alone, and light's is under half of
+  it.** The same paragraph closed its rate argument "across a hue step of 170 of
+  rgb distance in dark" and gave nothing for light, in a function whose next
+  paragraph carries both schemes for the ink figures. 170 is the rgb distance
+  between `BRIGHT_YELLOW` `#ffff55` and `BRIGHT_WHITE` `#ffffff`, dE76 79.8; the
+  same two rungs in light are `LIGHT_INK`'s 11 at `#403200` and 15 at `#101014`,
+  62 of rgb distance and dE76 36.5. Off the composited screen at 1400x900 with
+  `#crt` up, as whole-cell means over the label's own lettered cells, the step is
+  dE76 19.2 dark against 4.0 light - both inks are near-black on paper, so the
+  cell barely moves even where the glyph does. Both figures are now quoted where
+  the step is. The verdict holds in both schemes and holds more easily in light,
+  since a weaker step is further from reading as two states, and nothing is under
+  a floor either way. `[ NEW BEST ]` crosses the same step as the label, dE76
+  19.7 dark and 4.2 light over its own letters, so the hold length is the only
+  cue separating the two - which is what the rate is written there to say, and is
+  now said in those words. Whether light wants a wider pair is a `LIGHT_INK`
+  question for a person: 11 reaches a buffer from ten places in `index.html` and
+  15 is the deepest ink the scheme has.
+- **In dark mode there is no apex at the top of the corridor to see.**
+  `drawTunnel`'s comment said "what a screenshot shows at the top of the corridor
+  is an apex converging to a point beneath a full-width green bar". The count
+  behind it reproduces - row 3 carries 2 wall cells at columns 67 and 73 of 140,
+  1.43%, with `tunnelSpan(3)` giving 67..73 and `thickness` 1 per side - and what
+  the screen adds is that in the dark scheme those two cells cannot be seen. Each
+  is `DARK_BLUE` `U+2591`, reads 1.07:1 within its own cell and is dE76 4 from
+  the unpainted backdrop two columns away on its own row: not lost under the bar,
+  but under the contrast at which anything reads, which is the same thing the
+  comment already records for band 1 at 1.01:1 to 1.03:1. In light they are
+  visible, at 8.85:1 and dE76 9.2, and dark is the scheme `index.html` publishes.
+  Both builds now say so, and the third of the three recorded repairs - the one
+  that turns on what a player meets at the top of the corridor - carries the
+  qualifier with it. It strengthens the argument rather than weakening it: a
+  boundary that cannot be seen is a smaller reason to move the far end than a
+  two-cell meeting, which is already a smaller reason than a line across the
+  screen.
+- **The shield bar was credited with four columns it does not draw.** Both builds
+  said that over "the other 138 columns" at the corridor's top row the same
+  height is the shield bar's own bottom edge. The bar is `barWidth = w - 4` drawn
+  from `barStart = 2`, so on the 140-column grid it runs columns 2 to 137 - 136
+  cells - while the HUD puts `║` at 0 and 139 and leaves 1 and 138 undrawn. Of
+  the 138 non-wall columns on that row only 134 carry the bar above them, and 134
+  is where the reading was taken. Both comments now say 134 of the other 138,
+  with `barWidth = w - 4` from `barStart` 2 as the reason it is not the whole row;
+  the sentence four lines down that called the bar full-width says all but the
+  four columns at the frame. The argument the figure supports is untouched.
+- **"never for colour" was false of both files the floor's docstring named for
+  it.** The case's docstring rested its account of how the regression was missed
+  on "`test/menu-layout.test.mjs` and `test/versus.test.mjs` read these same
+  buffers for layout and never for colour". Both read `fg`.
+  `test/menu-layout.test.mjs:256` returns the debug menu's navigation hint colour
+  and asserts the two phases differ; `test/versus.test.mjs:166` asserts a
+  synthetic buffer's `fg` and `bg` survive a `blit`, and `:987` pins inks off a
+  drawn round - the score in `BRIGHT_CYAN`, a shield in `BRIGHT_RED` at 12% and
+  `BRIGHT_GREEN` at 80%. The point survives: none of those pins the ink of a row
+  that carries an instruction. The navigation hint is read for movement rather
+  than for legibility, so it would have passed on any two inks at all and is the
+  nearest thing the suite already had to this case; the versus readings are the
+  half's HUD row, where the ink is the reading and not the legibility of it, and
+  the legend row under that one is what nothing weighed. The docstring now says
+  that rather than that neither file reads colour, which is a reason a reader
+  would find two counterexamples to in the first file they opened.
 
 ## [1.0.0-alpha.0.16.13] - 2026-12-01
 
@@ -5229,71 +5344,3 @@
 - `BULLET_SPEED` and `BULLET_LIFE_SLACK` are named constants in both builds, and
   `test/parity.test.mjs` holds them to the same figures along with the draw
   distance they are sized against.
-
-## [0.7.8-alpha] - 2026-10-02
-
-### Fixed
-
-- The opened Reference dropdown on the documentation site overran the viewport
-  from 951px to 1049px. The breakpoint move in 0.7.5-alpha put the wide layout
-  where the *collapsed* row fits, and nothing more; `.menu` is left-packed, so
-  every panel hangs rightward from the left edge of its own group, and the last
-  group's left edge is far enough along the row that its panel needed 1050px.
-  Measured in chromium over HTTP, identical in both colour schemes: the panel ran
-  841.47px to 1049.73px at every wide width up to 1049px, which is 98.73px past
-  the edge of a 951px viewport with the panel 52.6% on screen, `Project Structure`
-  clipped to `Project Str`, and all four entries taking focus with their outline
-  off-screen. Nothing could scroll to them - `.nav` is `position: fixed`, so
-  `scrollWidth` stayed equal to the viewport width across the whole band. The last
-  group's panel is now anchored to its own right edge instead, hanging inward into
-  room the row has by definition, which puts it at 742.89px to 951.16px at 951px.
-  Positional rather than naming Reference, so an entry added after it is covered
-  too.
-
-  The breakpoint stays at 950/951, which is a decision rather than an oversight.
-  The row's natural width is 951.16px, so a right-anchored panel inherits a sixth
-  of a pixel of overhang at a 951px viewport; it paints nothing outside,
-  `scrollWidth` stays equal to `clientWidth`, and 951.16px is a font metric that
-  moves with any change to the eight entries' text. Moving to 952px would spend
-  the fraction at the price of pinning a layout boundary to the fractional part of
-  a measurement, so the integer stands and the stylesheet and
-  `DESIGN_LANGUAGE.md` both record why.
-
-### Added
-
-- A check that the last menu group anchors its dropdown to its own right edge,
-  read as the agreement between two declarations rather than as a drawn width -
-  the project has no browser runner and must not gain one. It is the same shape as
-  the caret checks beside it: which of two rules naming `.sub` wins, per layout.
-  It also asserts the override outweighs the base rule rather than merely
-  following it, that the narrow layout leaves `.sub` static where neither offset
-  applies, and that all ten pages still end their menu with a group - the selector
-  is positional, so a plain entry in the last place would match nothing, silently,
-  and put the panel back over the edge.
-
-### Changed
-
-- `styleSheet` in `test/page-style.mjs` walks every rule it parsed and refuses a
-  sheet carrying a functional pseudo-class, where before only `specificity` refused
-  one, and only for a selector a caller had already named. That left the silent
-  case open, because every reader in this module matches a selector whole: add
-  `.has-sub:not([aria-expanded]) > .sub { display: none }` to the site's sheet and
-  the dropdown fold returned exactly what it returned before, with a rule that
-  really applies left out of it, and measured against the previous commit, 479 of
-  479 passing. The same rule now fails the suite naming the selector, and the two
-  sheets this repository ships are asserted to still be readable, so the guard is
-  pinned as off today rather than assumed to be. Each of the two is read through
-  the call the rest of the suite reads it through: `styleSheet` for the site's
-  `.css` file, `pageStyle` for the game page. So that half of the assertion is over
-  the page's stylesheet rather than over the whole file, whose markup and script a
-  brace-walking parser takes for 237 further rules of their own.
-- Two records of what that work covered, corrected in the 0.7.7-alpha entry above
-  and in the test files themselves. `specificity` was weighed by one test file
-  before it got tests of its own, not three; three files read a stylesheet through
-  the module, two for lengths and one of those a probe. And the throw answered for
-  a selector a caller weighed rather than for a sheet, which is the gap the walk
-  above closes.
-- `DESIGN_LANGUAGE.md` records the anchoring and the sixth of a pixel beside the
-  breakpoint bullet that measured the row, since the one is what the other does not
-  guarantee. `docs/development.html` and `docs/project-structure.html` name the new
-  check and the sheet-wide refusal in their accounts of the suite.

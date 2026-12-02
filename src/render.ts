@@ -224,11 +224,17 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     // the corridor is the HUD shield bar at dE76 127 - on two cells. The
     // corridor's own top row carries 2 wall cells on that build's 140-column
     // grid, because `tunnelSpan` tapers the walls from 7 columns at the far end
-    // to 135 at the mouth and `thickness` is 1 per side up there; over the other
-    // 138 columns the same height is the shield bar's own bottom edge against the
-    // unpainted backdrop at mean dE76 84, drawn whether or not a corridor is
-    // under it. index.html carries the readings in full, including the CRT
-    // overlay's half of them, which this build has no counterpart for.
+    // to 135 at the mouth and `thickness` is 1 per side up there; over 134 of the
+    // other 138 columns the same height is the shield bar's own bottom edge
+    // against the unpainted backdrop at mean dE76 84, drawn whether or not a
+    // corridor is under it. 134 rather than all 138, because `barWidth` is
+    // `w - 4` drawn from `barStart` 2, so the bar runs columns 2 to 137 while the
+    // HUD puts a border cell at 0 and 139 and leaves 1 and 138 undrawn. Neither
+    // of the corridor's own two wall cells up there can be seen in the scheme
+    // `index.html` publishes - each reads 1.07:1 within its own cell - so the
+    // apex a screenshot shows at the top of the corridor is not something a
+    // dark-mode player meets. index.html carries the readings in full, including
+    // the CRT overlay's half of them, which this build has no counterpart for.
     //
     // Recorded rather than repaired, and the three repairs are recorded with it
     // because the next reader will reach for one. Inks the two far bands cannot
@@ -238,8 +244,10 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     // the far band's own termination against the shield bar is what a player
     // meets at the top of the corridor, so a decision about the far end is
     // partly a decision about that boundary - and it is 2 cells of 140 wide, per
-    // the taper above, which is a smaller argument for moving the far end than a
-    // line across the screen would be. All three change how the tunnel
+    // the taper above, neither of which can be seen in the scheme `index.html`
+    // publishes. That is a smaller argument for moving the far end than a line
+    // across the screen would be, and smaller again than a two-cell meeting a
+    // player could actually make out. All three change how the tunnel
     // reads and want eyes on the screen rather than a figure. Neither of the
     // first two is free to pick a fifth glyph: test/warp.test.mjs walks outward
     // from `tunnelSpan` over this exact set of four, in both builds.
@@ -1096,14 +1104,24 @@ function drawPauseOverlay(screen: ScreenBuffer, state: GameState): void {
   // `[ NEW BEST ]` carries the same pair, and the rate is written beside it here
   // because the pair on its own sends the next reader to the wrong reading. That
   // banner blinks on `sin(uiTime * 10) > 0` and this label pulses on the line
-  // above: counted off the browser build's painted frames, the banner holds each
-  // ink for 0.33s and 0.30s at 55.6% to 44.4%, and this label for 1.34s and 0.75s
-  // at 64.3% to 35.8%, so the label holds its white rung 2.5x as long as the
-  // banner holds its own. Taken as one label pulsing rather than as two states of
-  // something, and the rate stays: the box is the only thing moving on a stopped
-  // screen and it never changes its position or its text, so a hold that long
-  // reads as the label breathing and not as the label reporting. `sin(uiTime * 3)`
-  // is this function's own and nothing else reads it, so the rate was the free
+  // above, and neither share is a count: each is the share its own sine has.
+  // `sin(x) > 0` holds over exactly half of every period, so the banner is 50% to
+  // 50% in unbroken spans of about 0.31s each, its two holds the same length by
+  // construction; the label's is the 63.1% above, which off the browser build's
+  // painted frames came back as 1.34s and 0.75s at 64.3% to 35.8%. So the label
+  // holds its white rung 2.5x as long as the banner holds its own. The banner's
+  // figures were hand counted before 0.16.14 and read 0.33s and 0.30s at 55.6% to
+  // 44.4%, a lopsided answer for a blink that is symmetric by construction: three
+  // cycles will not divide into an even share, and the window's arithmetic
+  // produced the asymmetry rather than anything on screen.
+  // test/browser-engine.test.mjs now counts both duties off painted buffers and
+  // holds the ratio between 2x and 3x.
+  //
+  // Taken as one label pulsing rather than as two states of something, and the
+  // rate stays: the box is the only thing moving on a stopped screen and it never
+  // changes its position or its text, so a hold that long reads as the label
+  // breathing and not as the label reporting. `sin(uiTime * 3)` is this
+  // function's own and nothing else reads it, so the rate was the free
   // lever and was left alone on purpose - a faster pulse on a paused screen is a
   // different kind of attention from a slow one.
   //

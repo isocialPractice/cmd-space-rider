@@ -2990,13 +2990,25 @@ function drawTunnel(screen,state,gameTop,gameBottom){
     // off - and that pair is measured on two cells. The corridor's own top row
     // carries 2 wall cells on a 140-column grid, at columns 67 and 73, because
     // tunnelSpan tapers the walls from 7 columns at the far end to 135 at the
-    // mouth and thickness is 1 per side up there. Over the other 138 columns the
-    // same height reads mean dE76 84, which is the shield bar's own bottom edge
-    // against the unpainted backdrop and is drawn whether or not a corridor is
-    // under it. So what a screenshot shows at the top of the corridor is an apex
-    // converging to a point beneath a full-width green bar: the straight line
-    // across the screen belongs to the HUD, and the corridor contributes 1.4% of
-    // it.
+    // mouth and thickness is 1 per side up there. Over 134 of the other 138
+    // columns the same height reads mean dE76 84, which is the shield bar's own
+    // bottom edge against the unpainted backdrop and is drawn whether or not a
+    // corridor is under it. 134 rather than all 138, because barWidth is w - 4
+    // drawn from barStart 2, so the bar runs columns 2 to 137 while the HUD puts
+    // a border cell at 0 and 139 and leaves 1 and 138 undrawn - the reading was
+    // taken over the 134 that carry it.
+    //
+    // So what a dark-mode screenshot shows at the top of the corridor is an apex
+    // converging to a point beneath a green bar spanning all but the four
+    // columns at the frame - and that apex is two cells a player cannot see. Each
+    // is DARK_BLUE U+2591, reads 1.07:1 within its own cell, and is dE76 4 from
+    // the unpainted backdrop two columns away on its own row. They are not lost
+    // under the bar: they are under the contrast at which anything reads at all,
+    // which is the same thing this comment records above for band 1 at 1.01:1 to
+    // 1.03:1. In light mode they are visible, at 8.85:1 and dE76 9.2 - and dark
+    // is the scheme this file publishes. So the straight line across the screen
+    // belongs to the HUD, the corridor contributes 1.4% of it in a measurement,
+    // and in the published scheme it contributes nothing a player meets.
     //
     // What survives is where the recession comes from, and it is not the two far
     // inks: the walls taper from 7 columns at the far end to 135 at the mouth,
@@ -3019,8 +3031,10 @@ function drawTunnel(screen,state,gameTop,gameBottom){
     // the far band's own termination against the shield bar is what a player
     // meets at the top of the corridor, so a decision about the far end is
     // partly a decision about that boundary - and it is 2 cells of 140 wide, per
-    // the taper above, which is a smaller argument for moving the far end than a
-    // line across the screen would be. All three change how the tunnel
+    // the taper above, neither of which can be seen in the published dark
+    // scheme. That is a smaller argument for moving the far end than a line
+    // across the screen would be, and smaller again than a two-cell meeting a
+    // player could actually make out. All three change how the tunnel
     // reads and want eyes on the screen rather than a figure. Neither of the
     // first two is free to pick a fifth glyph: test/warp.test.mjs walks outward
     // from tunnelSpan over this exact set of four.
@@ -3790,13 +3804,43 @@ function drawPauseOverlay(screen,state){
   //
   // [ NEW BEST ] carries the same pair, and the rate is written beside it here
   // because the pair on its own sends the next reader to the wrong reading. That
-  // banner runs sin(uiTime*10) > 0 in drawHUD and this label runs the pulse above:
-  // counted off painted frames at 1400x900 rather than taken from the sine, the
-  // banner came back 55.6% yellow to 44.4% white in unbroken spans of 0.33s and
-  // 0.30s, and this label 257 frames to 143 out of 400, 64.3% to 35.8% against
-  // the sine's own 63.1% to 36.9%, in unbroken spans of 1.34s and 0.75s. So the
-  // label holds its white rung 2.5x as long as the banner holds its own, across a
-  // hue step of 170 of rgb distance in dark.
+  // banner runs sin(uiTime*10) > 0 in drawHUD and this label runs the pulse
+  // above, and neither share is a count: each is the share its own sine has.
+  // sin(x) > 0 holds over exactly half of every period, so the banner is 50%
+  // yellow to 50% white in unbroken spans of about 0.31s each, and the two holds
+  // are the same length by construction. The label's own share is the 63.1%
+  // above, counted off 400 painted frames at 1400x900 as 257 frames to 143,
+  // 64.3% to 35.8%, in unbroken spans of 1.34s and 0.75s. So the label holds its
+  // white rung 2.5x as long as the banner holds its own.
+  //
+  // The banner's figures were hand counted before 0.16.14 and came back 55.6% to
+  // 44.4% in spans of 0.33s and 0.30s, which is a lopsided answer for a blink
+  // that is symmetric by construction: a short watch of three cycles cannot
+  // divide 400 frames into an even share, and the arithmetic of the window is
+  // what produced the asymmetry rather than anything on the screen.
+  // test/browser-engine.test.mjs counts both duties off painted buffers at the
+  // engine's own fixed frame and holds the ratio between 2x and 3x, so neither
+  // figure has to be taken on a screen again.
+  //
+  // The hue step the pair crosses is dark's, and light's is under half of it. In
+  // dark it is 170 of rgb distance, BRIGHT_YELLOW's #ffff55 to BRIGHT_WHITE's
+  // #ffffff, dE76 79.8; in light it is LIGHT_INK's 11 at #403200 against 15 at
+  // #101014, 62 of rgb distance and dE76 36.5. Read off the composited screen at
+  // 1400x900 with #crt up, as whole-cell means over the label's own lettered
+  // cells, the step is dE76 19.2 in dark against 4.0 in light - both inks are
+  // near-black on light paper, so the cell barely moves even where the glyph
+  // does. The verdict above holds in both schemes and holds more easily in light,
+  // since a weaker step is further from reading as two states, and nothing is
+  // under a floor either way: both rungs clear the hint in both schemes, which
+  // test/palette-contrast.test.mjs holds. Whether light wants a wider pair is a
+  // LIGHT_INK question for a person, and it is the same pair the per-cell reading
+  // below leaves alone for the same reason - 11 reaches a buffer from ten places
+  // in this file and 15 is the deepest ink the scheme has.
+  //
+  // [ NEW BEST ] crosses the same step as this label, measured the same way:
+  // dE76 19.7 dark and 4.2 light over its own letters. So the hold length is the
+  // only cue that separates the label from the banner, which is what the rate
+  // above is written here to say.
   //
   // Taken as one label pulsing rather than as two states of something, and the
   // rate stays. The box is the only thing moving on a stopped screen and it never
