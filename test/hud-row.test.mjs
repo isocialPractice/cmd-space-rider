@@ -32,6 +32,16 @@
 // other side. Both ends are walked here rather than left to hold by
 // coincidence.
 //
+// The row above is here too, and for a reason of the same shape. `drawTunnel`
+// in both builds quotes a count off the shield bar's own row - how many of the
+// columns beside the corridor's two far wall cells carry the bar's bottom edge
+// above them - and until 0.16.14 both said 138, which is every column that is
+// not a wall cell. The bar is `w - 4` wide from column 2, so four columns at the
+// frame carry no bar at all and the figure is 134. Nothing in the suite could
+// tell: test/parity.test.mjs reads the two builds' buffers against each other,
+// so a span wrong in both agrees with itself, and no case anywhere asserted
+// where the bar starts or stops. The last case below is that assertion.
+//
 // Runs against the compiled output in out/, so `npm run build` comes first.
 
 import test from 'node:test';
@@ -58,12 +68,24 @@ const BANNER = '[ NEW BEST ]';
 const COUNTER = /COMBO x\d+/;
 const WARP = />> WARP LEVEL \d+ <</;
 
+/** The shield bar's own row, which is the one above the shared row. */
+const SHIELD_ROW = 2;
+/** A filled cell of the bar, a spent one, and the HUD's vertical frame. */
+const BAR_FULL = '█';
+const BAR_SPENT = '░';
+const FRAME = '║';
+/** The grid both builds' comments quote the count on. */
+const QUOTED_GRID = { cols: 140, rows: 50 };
+/** The count `drawTunnel` names in both builds, and the set it is taken from. */
+const QUOTED_BAR_COLUMNS = 134;
+const QUOTED_NON_WALL_COLUMNS = 138;
+
 /**
  * A normal run with an empty world, showing whichever tenants of the shared row
  * are asked for. The flags are set directly rather than flown to, for the
  * reason in the header: two of these coinciding is a once-a-run event.
  */
-function stageRow(build, width, height, { combo = 0, newBest = 0, warp = 0, warpLevel = 2 } = {}) {
+function stageScreen(build, width, height, { combo = 0, newBest = 0, warp = 0, warpLevel = 2 } = {}) {
   const game = new build.Game();
   game.startGame();
   const s = game.state;
@@ -81,8 +103,12 @@ function stageRow(build, width, height, { combo = 0, newBest = 0, warp = 0, warp
   s.warpLevel = warpLevel;
   const screen = new build.ScreenBuffer(width, height);
   build.renderGame(screen, s);
-  return rowText(screen, HUD_ROWS);
+  return screen;
 }
+
+/** The same staging, read back as the shared row alone. */
+const stageRow = (build, width, height, staging) =>
+  rowText(stageScreen(build, width, height, staging), HUD_ROWS);
 
 /** The counter beside the NEW BEST banner, which is the pairing this file opened on. */
 const stageBoth = (build, width, height, combo) =>
@@ -160,6 +186,62 @@ for (const build of BUILDS) {
     assert.ok(row.startsWith('  COMBO x8'), `the counter should open the row, saw ${JSON.stringify(row)}`);
     assert.ok(row.includes(BANNER), `NEW BEST is the one to keep, saw ${JSON.stringify(row)}`);
     assert.doesNotMatch(row, WARP, `and it covers the warp banner, saw ${JSON.stringify(row)}`);
+  });
+
+  /**
+   * Where the shield bar starts and stops, and the count both builds' tunnel
+   * comments take off it.
+   *
+   * The span is the assertion and the count is what it is for. `barWidth` is
+   * `w - 4` drawn from `barStart` 2, so the bar is not the row: the HUD's frame
+   * takes column 0 and column w-1, nothing is drawn at 1 and w-2, and the bar
+   * fills the w-4 between. Written as the four columns rather than as the
+   * width, because `w - 4` is the expression under test and restating it would
+   * pass on any inset that happened to spend four columns - two at one end, say,
+   * which is a bar that no longer lines up with the HUD text above it.
+   *
+   * The quoted grid is walked last because that is the figure that was wrong:
+   * 136 columns carry the bar on a 140-column grid, the corridor's own top row
+   * puts 2 wall cells inside that span, and 134 is what is left - against the
+   * 138 both comments claimed until 0.16.14, which is every column that is not
+   * a wall cell whether a bar reaches it or not. The 2 is the taper's, and
+   * test/warp.test.mjs walks `tunnelSpan` outward from it in both builds; it is
+   * counted here rather than restated so that a taper that stopped giving 2
+   * fails as a changed premise instead of quietly shifting the count.
+   */
+  test(`${build.name}: the shield bar fills every column but the four at the frame`, () => {
+    for (const width of [60, 80, QUOTED_GRID.cols]) {
+      const row = rowText(stageScreen(build, width, QUOTED_GRID.rows), SHIELD_ROW);
+      const where = `${width} columns`;
+      assert.equal(row[0], FRAME, `${where}: the HUD's frame should hold column 0, saw ${JSON.stringify(row.slice(0, 4))}`);
+      assert.equal(row[width - 1], FRAME,
+        `${where}: and column ${width - 1}, saw ${JSON.stringify(row.slice(-4))}`);
+      assert.equal(row[1], ' ',
+        `${where}: column 1 is the gutter between the frame and the bar and should be undrawn, `
+        + `saw ${JSON.stringify(row.slice(0, 4))}`);
+      assert.equal(row[width - 2], ' ',
+        `${where}: and so is column ${width - 2}, saw ${JSON.stringify(row.slice(-4))}`);
+      const bar = [...row].flatMap((ch, x) => (ch === BAR_FULL || ch === BAR_SPENT ? [x] : []));
+      assert.deepEqual([bar[0], bar[bar.length - 1]], [2, width - 3],
+        `${where}: the bar should run from column 2 to column ${width - 3}`);
+      assert.equal(bar.length, width - 4,
+        `${where}: barWidth is w - 4, so ${width - 4} columns should carry the bar`);
+    }
+
+    // And the count the comments quote, on the grid they quote it on.
+    const screen = stageScreen(build, QUOTED_GRID.cols, QUOTED_GRID.rows);
+    const barRow = rowText(screen, SHIELD_ROW);
+    const corridor = rowText(screen, HUD_ROWS);
+    const walls = [...corridor].flatMap((ch, x) => (ch === BAR_SPENT ? [x] : []));
+    assert.equal(walls.length, QUOTED_GRID.cols - QUOTED_NON_WALL_COLUMNS,
+      `the corridor's own top row should carry ${QUOTED_GRID.cols - QUOTED_NON_WALL_COLUMNS} wall `
+      + `cells at this width, which is the premise the quoted count rests on, saw `
+      + `${JSON.stringify(walls)}`);
+    const carried = [...barRow].filter((ch, x) => (ch === BAR_FULL || ch === BAR_SPENT) && !walls.includes(x));
+    assert.equal(carried.length, QUOTED_BAR_COLUMNS,
+      `drawTunnel says the bar's bottom edge is above ${QUOTED_BAR_COLUMNS} of the other `
+      + `${QUOTED_NON_WALL_COLUMNS} columns on a ${QUOTED_GRID.cols}-column grid - the figure that `
+      + `read ${QUOTED_NON_WALL_COLUMNS} in both builds until 0.16.14`);
   });
 }
 
