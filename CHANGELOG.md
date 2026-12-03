@@ -1,6 +1,91 @@
 # Changelog
 
-> 27 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 28 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.15] - 2026-12-03
+
+### Added
+
+- **The corridor's apex is counted now rather than described.**
+  `test/warp.test.mjs` reads the two wall cells at the top of the corridor off
+  painted buffers at 140x45, in both builds, and holds two things the comment
+  above them had only stated. The two cells carry the same ink as each other on
+  every reading of a period, because `pulse` is
+  `sin(time * 3 + row * 0.15) * 0.3 + 0.7` and carries no column term; and the
+  `DARK_BLUE` share of a period is the 60.82% `pulse > 0.6` has by
+  construction, since that is `sin(...) > -1/3` and so
+  `1 - (PI - 2 * asin(1/3)) / (2 * PI)` of the cycle. Counted off the drawing
+  rather than asserted against the expression, so a re-tune of the threshold
+  moves the case instead of passing under it: at `pulse > 0.7` it fails naming
+  50.00%. The rate is not held by it and cannot be - the share is a property of
+  the threshold alone, so `state.time * 3` put to `* 6` reads the same count
+  and passes unchanged with the whole suite staying green, and nothing else in
+  the suite pins the rate either. 140x45 is the grid every figure in that
+  comment is taken over, and `tunnelSpan` puts the apex at columns 67 and 73
+  there in each build. `docs/development.html` publishes both figures and names
+  the file that counts them.
+
+### Fixed
+
+- **`drawFooter`'s comment sent a reader to a case it said weighed the other
+  build.** The comment above this build's hint row said of
+  `test/palette-contrast.test.mjs` that "it weighs nothing of this build" and
+  that "a reader of this file is being sent to a case about the other one".
+  0.16.14 made every clause of that false in the turn that wrote it: the
+  control legends case now loads the terminal build and walks that exact line,
+  and the test's own header says so in the opposite words. Verified rather than
+  argued - put the line back to `C.GRAY` and the suite fails with "terminal,
+  dark: drawFooter's control hint row in a run is drawn in C.GRAY at column
+  20", which is the assertion the sentence said did not exist. The comment now
+  draws the split the test's header draws: no figure in that file is this
+  build's and none can be, since a terminal's colours belong to its emulator
+  and nothing there reads a hex out of `src/` or `out/`, while what does carry
+  over is which `C` index an instruction may be drawn in - a rule about the
+  index rather than a reading of a colour, with `test/parity.test.mjs`
+  asserting the two builds' `C` maps name the same number for every colour.
+  `src/menu.ts` sends a reader here for where the figures come from, so the one
+  sentence a re-inker of either build reached was telling them the suite could
+  not see the change, which is the belief that cost 0.16.11 and 0.16.12 four
+  versions on one decision. The same absolute above `drawTunnel`'s ramp -
+  "Nothing in the suite weighs this build's own colours" - is scoped the same
+  way: no hex of this build's is weighed, the floor on the index is, and a wall
+  is not an instruction, so the ramp sits outside that floor.
+- **The apex cells were given one ink of the two their band pulses between.**
+  `drawTunnel`'s comment in `index.html` said "Each is DARK_BLUE U+2591, reads
+  1.07:1 within its own cell". Band 1 is `pulse > 0.6 ? C.DARK_BLUE : C.BLUE`
+  on a pulse ranging 0.4 to 1.0, so the threshold holds over 60.82% of the
+  cycle and the cells are `BLUE` over the other 39.18%. The verdict is
+  untouched - the 1.01:1 to 1.03:1 the same comment records for band 1 against
+  the backdrop is the range covering both inks, 1.0132:1 on `DARK_BLUE` and
+  1.0349:1 on `BLUE`, so neither reads - but a reader retuning them on that
+  sentence met a second ink it said nothing about. The comment now names both,
+  says the two cells are always one ink as each other because the pulse carries
+  no column term, and says which phase the canvas reading was taken on. The
+  second figure in the same sentence is separated with it: 1.07:1 was offered
+  as "the same thing this comment records above for band 1 at 1.01:1 to
+  1.03:1", and 1.07 sits outside 1.01 to 1.03 because the two are different
+  measures - a glyph against the rest of its own cell, read off the composited
+  canvas, against a band against the paper behind it, as arithmetic over
+  `themePalette`. `src/render.ts` carries the 1.07:1 without either fault,
+  naming no ink and comparing no range, so the comment was `index.html` alone;
+  the release note for 0.16.14 carried both and is corrected in place.
+- **The negative control's count of `GRAY` rows resolved to three or eleven,
+  not four.** The control legends case closed with "GRAY is where four of these
+  rows were", changed in 0.16.14 from "all three of these rows were" when the
+  walk went from 3 rows of one build to 8 of two. Of the rows the case now
+  walks, those ever drawn in `GRAY` are `drawFooter`'s hint row, which 0.16.11
+  moved in both builds, and the title screen's key descriptions and each versus
+  half's legend, which 0.16.12 moved - 3 named rows, which is 11 counted as the
+  rows the walk collects, since the key list is one row per line of
+  `instructionRows` and so four in each build, the footer row is one in each,
+  and the versus legend is the browser's alone. Neither count is four, and none
+  of the five rows 0.16.14 added was ever `GRAY`: the same docstring gives
+  those as `BRIGHT_GREEN` against `GREEN` on their pulse and `BRIGHT_MAGENTA`
+  for the label. The row that makes four look right is one this case does not
+  walk - 0.16.11 took `drawPauseOverlay`'s hint off `GRAY` beside
+  `drawFooter`'s row, and that hint is held by the case above against the label
+  it sits under instead. Both counts are stated now with the basis each is
+  counted on, so a reader can rebuild either.
 
 ## [1.0.0-alpha.0.16.14] - 2026-12-02
 
@@ -78,12 +163,15 @@
   is an apex converging to a point beneath a full-width green bar". The count
   behind it reproduces - row 3 carries 2 wall cells at columns 67 and 73 of 140,
   1.43%, with `tunnelSpan(3)` giving 67..73 and `thickness` 1 per side - and what
-  the screen adds is that in the dark scheme those two cells cannot be seen. Each
-  is `DARK_BLUE` `U+2591`, reads 1.07:1 within its own cell and is dE76 4 from
-  the unpainted backdrop two columns away on its own row: not lost under the bar,
-  but under the contrast at which anything reads, which is the same thing the
-  comment already records for band 1 at 1.01:1 to 1.03:1. In light they are
-  visible, at 8.85:1 and dE76 9.2, and dark is the scheme `index.html` publishes.
+  the screen adds is that in the dark scheme those two cells cannot be seen. Both
+  are `U+2591` on band 1's own pair - `DARK_BLUE` over 60.82% of the pulse and
+  `BLUE` over the rest - and on the `DARK_BLUE` phase a canvas reads 1.07:1
+  within the cell and dE76 4 from the unpainted backdrop two columns away on its
+  own row: not lost under the bar, but under the contrast at which anything
+  reads, which is what the comment already records for band 1 against the
+  backdrop at 1.01:1 to 1.03:1 - a separate measure covering both inks. In light
+  they are visible, at 8.85:1 and dE76 9.2, and dark is the scheme `index.html`
+  publishes.
   Both builds now say so, and the third of the three recorded repairs - the one
   that turns on what a player meets at the top of the corridor - carries the
   qualifier with it. It strengthens the argument rather than weakening it: a
@@ -5193,154 +5281,3 @@
   which fails on the written-out figure and passes on the constant; and the
   harness is read as source for a bare `60 * dt` on any line, which reaches all
   three at once.
-
-## [0.8.0-alpha] - 2026-10-03
-
-### Added
-
-- A standard-layout gamepad is the browser build's third way in, beside the
-  keyboard and the touch controls. The left stick steers, `A` fires during a run
-  and confirms everywhere else, `B` boosts, and the two triggers roll left and
-  right. It feeds the same two key maps the other two feed, so nothing
-  downstream knows which one is flying a run.
-
-  Read by position in the standard layout, and only from a pad that reports
-  that layout: a wheel or a flight stick read by the same indices would steer on
-  whatever axis happened to come first, which is worse for the player than a
-  controller the game ignores. The stick goes through the on-screen
-  thumbstick's own reading at a radius of 1, so one dead zone and one set of
-  eight even sectors govern a thumb on glass and a thumb on a controller, and a
-  change to either tuning moves both or neither. `A` picks its key through the
-  same function the on-screen `FIRE` button asks, because the title screen, the
-  debug menu and the game over screen all wait on an `ENTER` a pad has no other
-  way to send.
-
-  Polled once a frame rather than listened to, since the Gamepad API has no
-  button events - it hands out a snapshot when asked and nothing else. The poll
-  releases only the keys it pressed: a controller reports everything it is not
-  holding as up, and feeding those straight through would have a pad left on a
-  desk clearing the keyboard's keys sixty times a second. Every slot is read
-  together rather than one being chosen, because which slot a controller lands
-  in is not the player's business - browsers leave gaps, fill a different slot
-  after a reconnect, and some drivers report one physical pad twice.
-
-  `A` also keeps the key it went down on until it comes up, which a poll needs
-  and a listener does not: the mode it reads against changes under a button
-  nobody moved. A run ending with fire held was the case that mattered - the
-  poll after the death read the same unmoved button as the `ENTER` the game over
-  screen waits on, so the screen was confirmed one frame after it appeared and
-  the score was never there to read. On a flight with `A` held throughout, the
-  run died on frame 2089 with 8425 points and was already back at zero on frame
-  2090. `holdButton` has never had the problem, because it resolves the
-  on-screen `FIRE` button's key once at the pointerdown and holds it to the
-  release, and this is the same rule for a button that is polled. It errs the
-  same way too: a hold carried across a mode change sends the key it was pressed
-  for, so the next thing has to be pressed for rather than fallen into.
-
-  Verified in a chromium window against a stubbed `navigator.getGamepads`: the
-  stick moved the ship and let go of it, `A` raised a volley of three, `B` set
-  the boost and cleared it, the left trigger rolled to `rollDir -1`, and an
-  arrow held on the keyboard survived a resting pad. An arrow is a collision the
-  release rule exists for, since `PAD_CONTROL_KEYS` is `LEFT`, `RIGHT`, `UP`,
-  `DOWN`, `SPACE`, `ENTER`, `F`, `Q` and `E` - the keys the release loop visits,
-  and `mapKey` reaches all nine, the four directions through the arrows rather
-  than through `WASD`. `ArrowLeft` held for half a second against a resting pad
-  stayed down and carried the ship 4.27 units left; with `padWasHeld?.[k]`
-  dropped from the release branch so every reported up is fed straight through,
-  the same reading came back with the key cleared and the ship unmoved. A `D`
-  survives both pages, which is why it is not the key this is checked on.
-
-### Changed
-
-- A bolt now reaches the whole depth the tunnel is drawn to. Its life was a flat
-  two seconds and it travels sixty units a second, so about 120 units of travel
-  plus whatever the target closed in that time put the furthest reach a little
-  over 150; `maxViewZ` is 200. Flown dead ahead at every ten units from 30, this
-  landed to 170 and missed from 180 up at 80x24 in both builds - the outer fifth
-  of what the player could see, with nothing on screen saying why.
-
-  The life is read off the draw distance now rather than written down as a
-  figure, so the two cannot drift apart again, and the reach itself is enforced
-  where it belongs: `updateBullets` retires a bolt that was already out past
-  `maxViewZ` when the frame opened. Out there it has nothing left to register
-  against - `contacts` drops every target drawn beyond that depth - and the
-  projection clamps, so carrying it on would leave it frozen at the vanishing
-  point still taking contacts against whatever shared its column. Read before
-  the step rather than after it, so the frame that carried a bolt across is
-  taken in full first: that is the frame a target parked at the far edge dies
-  on. It also keeps the exit exclusive with a kill, which is what lets the free
-  flight tell a bolt that was spent from one that simply ran out of reach.
-
-  Every range from 30 to 200 now lands dead ahead, single shot and volley, in
-  both builds at all three grids. The placement walk out at 140 to 200 lands
-  52/58, 60/60 and 47/60 with the volley, which is the band pinned beside the
-  existing ones in `test/pulse-cannon.test.mjs`.
-
-- Characters are drawn centred in their cells rather than packed against the
-  left edge. A cell is a whole number of pixels wide, because a grid laid out on
-  fractional columns accumulates the fraction across the row and loses its last
-  column off the canvas, so every cell carries the difference between its width
-  and the advance the font draws at - all of which used to sit in one gap on the
-  glyph's right. Measured live at font 16 the advance is 9.60 in a 10-pixel
-  cell, and at the small end 6.60 in a 7-pixel cell: a fifth of a pixel either
-  way, which is a real share of a cell at `MIN_FONT_SIZE` and matters most to
-  the box characters the tunnel walls are built from, since those are drawn to
-  tile edge to edge. Centred, the seam between two of them reads best where that
-  difference is widest, which is where it read worst left-packed; where the
-  difference is narrow the centring does nothing, or a little harm. The figures
-  are in the comment on the placement in `index.html` and in the 0.8.2-alpha
-  entry above, which is where the uniform claim this sentence used to make was
-  narrowed.
-
-  The canvas is asked for `geometricPrecision` text and no kerning. That is
-  insurance rather than what makes the centring worth having: chromium honours
-  the fractional position either way, so an engine that rounded a glyph's
-  position to a whole pixel - and snapped the inset back to zero - is the case
-  the request covers rather than the case this build is in. The cell is measured
-  under the same tuning it is drawn under, or the figure would be the hinted
-  width while the drawing used the precise one. Both properties are set behind a
-  capability check and neither has a fallback, because neither has anything to
-  fall back to: a context without them draws the grid exactly as this build drew
-  it before.
-
-### Fixed
-
-- The free flight's kill pairing read a contact as a tracer nothing drew when
-  the frame's two ends had failed for opposite reasons. `unlit` says a block was
-  drawn with no tracer on it and `hidden` says there was no block drawn to read,
-  and one of each means both halves of the pair were drawn during the frame and
-  never in the same reading - out at the far end of the tunnel, where a frame's
-  travel is worth several rows, a tracer can climb out of the play area as the
-  block it met comes up into it. The contact the sweep took sits on a step
-  between the two ends, so neither end speaks for it; the ranking preferred
-  `unlit` and reported the frame as a kill with no bolt behind it. It abstains
-  now, which is what `hidden` already meant for a shot raised inside the frame
-  that resolved it.
-
-### Internal
-
-- The page's re-seating of a run on a new grid is a function of its own,
-  `seatGrid`, lifted out of `handleResize` the way `fitGrid` already was and
-  exported through `test/helpers.mjs`. What is left in the handler is the
-  window's business - the canvas, the font string, the CSS variables - while the
-  one place a resize reaches into a live run is now somewhere the suite can
-  reach. Both it and the `frame()` branch that draws the too-small notice sat
-  below the `// ===== Canvas Setup & Sizing =====` marker, so a browser was the
-  only thing that had ever checked either.
-
-  Pinned at both ends and across the round trip: re-seating a playing run at a
-  grid under the floor and again at one above it leaves `mode`, `score` and
-  `distance` untouched and leaves the buffer at the new grid's size, the
-  starfield is re-laid inside every grid it is seated on, the handler is read as
-  source to confirm it still routes through the lift, and the notice branch is
-  read to confirm it returns before the run is advanced. Confirmed live in a
-  chromium window: a run at 900x600 taken down to 200x120 and back came up on
-  the same run, score 701 both ways down and `fits` false in between.
-
-  Browser only. A terminal cannot be made smaller than the grid it is showing,
-  so the CLI build has no equivalent and `test/parity.test.mjs` has nothing to
-  pair any of it with.
-
-- `BULLET_SPEED` and `BULLET_LIFE_SLACK` are named constants in both builds, and
-  `test/parity.test.mjs` holds them to the same figures along with the draw
-  distance they are sized against.

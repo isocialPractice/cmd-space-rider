@@ -1034,9 +1034,21 @@ test('every row that tells a player which keys to press clears 3:1 in both schem
     }
   }
 
-  // The negative control. GRAY is where four of these rows were, and RED is the
-  // other figure in the table under the floor, so a floor admitting either would
-  // admit the state 0.16.11 and 0.16.12 were written to leave behind.
+  // The negative control. GRAY is where three of these rows were - drawFooter's
+  // hint row, which 0.16.11 moved in both builds, and the title screen's key
+  // descriptions and each versus half's legend, which 0.16.12 moved - and RED is
+  // the other figure in the table under the floor, so a floor admitting either
+  // would admit the state 0.16.11 and 0.16.12 were written to leave behind.
+  //
+  // Three named rows, which is 11 of the rows the walk above collects: the key
+  // list is one `add` per line of `instructionRows` and so four rows in each
+  // build, the footer row is one in each, and the versus legend is the
+  // browser's alone. The figure is not 4 on either basis, and the row that
+  // makes it look like 4 is one this case does not walk - 0.16.11 took
+  // drawPauseOverlay's hint off GRAY beside drawFooter's row, and that hint is
+  // held by the case above against the label it sits under instead. None of the
+  // five rows 0.16.14 added was ever GRAY: the docstring gives those as
+  // BRIGHT_GREEN against GREEN on their pulse, and BRIGHT_MAGENTA for the label.
   for (const quiet of ['GRAY', 'RED']) {
     assert.ok(TEXT_CONTRAST.dark[quiet] < LEGEND_FLOOR,
       `${quiet} reads ${TEXT_CONTRAST.dark[quiet]}:1 dark, which clears the `

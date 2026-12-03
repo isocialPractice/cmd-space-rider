@@ -3000,15 +3000,33 @@ function drawTunnel(screen,state,gameTop,gameBottom){
     //
     // So what a dark-mode screenshot shows at the top of the corridor is an apex
     // converging to a point beneath a green bar spanning all but the four
-    // columns at the frame - and that apex is two cells a player cannot see. Each
-    // is DARK_BLUE U+2591, reads 1.07:1 within its own cell, and is dE76 4 from
-    // the unpainted backdrop two columns away on its own row. They are not lost
-    // under the bar: they are under the contrast at which anything reads at all,
-    // which is the same thing this comment records above for band 1 at 1.01:1 to
-    // 1.03:1. In light mode they are visible, at 8.85:1 and dE76 9.2 - and dark
-    // is the scheme this file publishes. So the straight line across the screen
-    // belongs to the HUD, the corridor contributes 1.4% of it in a measurement,
-    // and in the published scheme it contributes nothing a player meets.
+    // columns at the frame - and that apex is two cells a player cannot see.
+    // Both are U+2591, and both carry the same ink as each other on any frame:
+    // pulse is sin(time * 3 + row * 0.15) * 0.3 + 0.7, which has no column
+    // term, so a row's two wall cells are always one colour. Band 1's two inks
+    // are DARK_BLUE wherever pulse > 0.6, which is sin(...) > -1/3 and so
+    // 60.82% of the cycle, and BLUE over the other 39.18%; a paused screenshot
+    // freezes whichever phase it caught, and the canvas reading below was taken
+    // on the DARK_BLUE one.
+    //
+    // Neither ink reads: the 1.01:1 to 1.03:1 recorded above for band 1 against
+    // the backdrop is the range the two of them span, 1.0132:1 on DARK_BLUE and
+    // 1.0349:1 on BLUE, so the verdict holds on both rather than on the one a
+    // screenshot happened to show.
+    //
+    // 1.07:1 is a second measure and not that range. Off the composited canvas
+    // the glyph reads 1.07:1 within its own cell and is dE76 4 from the
+    // unpainted backdrop two columns away on its own row; the 1.01 to 1.03 is
+    // arithmetic over themePalette for the band against the paper behind it. A
+    // glyph against the rest of its own cell and a band against the backdrop
+    // are readings of two different things, which is why 1.07 sits outside a
+    // range it was never a member of. Both say the same thing about the cells,
+    // which is the point either one is quoted for: they are not lost under the
+    // bar, they are under the contrast at which anything reads at all. In light
+    // mode they are visible, at 8.85:1 and dE76 9.2 - and dark is the scheme
+    // this file publishes. So the straight line across the screen belongs to
+    // the HUD, the corridor contributes 1.4% of it in a measurement, and in the
+    // published scheme it contributes nothing a player meets.
     //
     // What survives is where the recession comes from, and it is not the two far
     // inks: the walls taper from 7 columns at the far end to 135 at the mouth,

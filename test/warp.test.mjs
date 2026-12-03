@@ -525,6 +525,71 @@ for (const build of BUILDS) {
         + " `max(1, floor(t * 3))` put it, and a rounded 0.667 in its place moves it by a row");
     }
   });
+
+  test(`${build.name}: the corridor's apex is two cells on one ink, 60.8% of the pulse apart`, () => {
+    // `drawTunnel`'s comment in index.html says of the two wall cells at the top
+    // of the corridor that they are DARK_BLUE over 60.8% of the pulse and BLUE
+    // over the other 39.2%, and that the two of them always carry the same ink
+    // as each other. Both halves were prose until this case, and the second had
+    // already been got wrong the other way - the comment said "each is
+    // DARK_BLUE" through 0.16.14, which names one of the two inks the band it
+    // belongs to pulses between.
+    //
+    // Neither half needs a canvas. `pulse` is
+    // `sin(time * 3 + row * 0.15) * 0.3 + 0.7`, which carries no column term, so
+    // the two cells of one row are at one phase of it and cannot disagree; and
+    // `pulse > 0.6` is `sin(...) > -1/3`, which holds over
+    // `1 - (PI - 2 * asin(1/3)) / (2 * PI)` of a period - 60.82%. Counted off
+    // painted buffers rather than asserted against the expression, so a re-tune
+    // of the threshold moves this case rather than passing under it: put
+    // `pulse > 0.6` to `pulse > 0.7` and it fails naming 50.00%.
+    //
+    // The rate is the one thing in that expression this case does not hold, and
+    // it cannot: the share is a property of the threshold alone, so the count
+    // is the same whatever the sine runs at. `state.time * 3` put to `* 6`
+    // reads the same 438 of 720 readings and leaves the whole suite green in
+    // both builds, and nothing else in the suite pins the rate either. What
+    // the window below does assume is the 3 - at a rate that is not a multiple
+    // of it the window is a fractional number of periods and the count drifts
+    // off the figure, which would fail this case on a figure that is still
+    // true of the drawing.
+    //
+    // Read at 140x45, which is the grid every figure in that comment is counted
+    // over: `tunnelSpan` puts the apex at columns 67 and 73 there, and the row
+    // is the first of the play area, where `thickness` is 1 per side.
+    const game = quietRun(build, 140, 45);
+    const screen = new build.ScreenBuffer(140, 45);
+    const gameTop = HUD_ROWS;
+    const gameBottom = 45 - FOOTER_ROWS;
+    const { left, right } = build.tunnelSpan(gameTop, gameTop, gameBottom, 140);
+
+    // One period of `sin(time * 3)`, sampled finely enough that the share is the
+    // sine's rather than the sampling's: 720 readings put the band below within
+    // a seventh of a percent of the closed form.
+    const PERIOD = (2 * Math.PI) / 3;
+    const READINGS = 720;
+    const inks = [];
+    for (let i = 0; i < READINGS; i++) {
+      game.state.time = (i / READINGS) * PERIOD;
+      build.renderGame(screen, game.state);
+      const pair = [left, right].map((x) => screen.fg[gameTop * screen.width + x]);
+      assert.equal(pair[0], pair[1],
+        `at time ${game.state.time.toFixed(4)} the apex drew ${pair[0]} at column ${left} and `
+        + `${pair[1]} at column ${right} - \`pulse\` has no column term, so a row's two wall `
+        + 'cells are one ink, and a disagreement means the phase is being taken per column');
+      inks.push(pair[0]);
+    }
+
+    assert.deepEqual([...new Set(inks)].sort((a, b) => a - b),
+      [build.C.DARK_BLUE, build.C.BLUE].sort((a, b) => a - b),
+      "the apex should be drawn in band 1's own two inks and nothing else, and came back as "
+      + JSON.stringify([...new Set(inks)]));
+
+    const share = inks.filter((ink) => ink === build.C.DARK_BLUE).length / inks.length;
+    assert.ok(Math.abs(share - 0.6082) <= 0.01,
+      '`pulse > 0.6` is `sin(...) > -1/3`, which holds over 60.82% of every period, so the '
+      + `apex's DARK_BLUE share should be that; counted ${(100 * share).toFixed(2)}%`);
+  });
 }
 
 // ----- The banner -----
