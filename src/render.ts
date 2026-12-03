@@ -255,8 +255,15 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     // test/palette-contrast.test.mjs holds the arithmetic above - the four band
     // ranges, the tightest band-to-band pair and the far-to-near span - against
     // `themePalette` in `index.html`, which is the only palette of hex values
-    // this repository has. Nothing in the suite weighs this build's own colours,
-    // and nothing can: they are the emulator's.
+    // this repository has. No hex of this build's is weighed there or anywhere
+    // else in the suite, and none can be: they are the emulator's. What is
+    // weighed of this build is which `C` index an instruction may be drawn in,
+    // which is a rule about the index rather than a reading of a colour - see
+    // the control legends case at the foot of that file, and drawFooter's own
+    // comment above this build's hint row. A wall is not an instruction, so the
+    // ramp below sits outside that floor; what weighs it here is
+    // test/warp.test.mjs, over the glyphs, their far-to-near order and the two
+    // inks the apex pulses between, which are indices in the same way.
     if (t < 0.2) {
       wallChar = '\u2591'; // ░
       wallColor = pulse > 0.6 ? C.DARK_BLUE : C.BLUE;
@@ -986,10 +993,25 @@ function drawFooter(screen: ScreenBuffer, state: GameState): void {
   //
   // test/palette-contrast.test.mjs holds the figures above - GRAY's two, WHITE's
   // two, and every other ink either renderer writes text in - against
-  // `themePalette` in `index.html`, in both of that build's schemes. It weighs
-  // nothing of this build, and says so in its own header: a terminal's colours
-  // belong to its emulator, so there is no hex here for an assertion to read. A
-  // reader of this file is being sent to a case about the other one.
+  // `themePalette` in `index.html`, in both of that build's schemes. Those
+  // figures are that build's and none of them can be this one's: a terminal's
+  // colours belong to its emulator, so nothing in that file reads a hex out of
+  // `src/` or `out/`. That is the whole of what does not carry over, and it is
+  // the split the file's own header draws rather than a reason to send a reader
+  // of this build to a case about the other.
+  //
+  // What carries over is which `C` index an instruction may be drawn in, which
+  // is a rule and not a reading. `test/parity.test.mjs` asserts the two builds'
+  // `C` maps name the same number for every colour, so a floor stated against
+  // an index holds on both sides of it - and since 0.16.14 that floor walks
+  // this exact line. The control legends case at the foot of the file loads
+  // this build beside the browser one, finds this row by the `P:Pause` both of
+  // its forms carry, and holds every lettered cell of it to the 3:1 a
+  // large-text minimum asks for. Put the line below back to `C.GRAY` and it
+  // fails as "terminal, dark: drawFooter's control hint row in a run is drawn
+  // in C.GRAY at column 20", where until 0.16.14 the whole suite stayed green:
+  // this row was the one control legend in the repository with no assertion of
+  // any kind on its ink.
   screen.putString(hintX, footerY, hints, C.WHITE, C.BLACK);
 
   // Status strip set into the bottom border: speed multiplier and mute state.
