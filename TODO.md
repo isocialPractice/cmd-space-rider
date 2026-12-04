@@ -8,33 +8,55 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
-### Code Review Override - the rate the tunnel's pulse runs at is pinned nowhere
+### Code Review Override - two margins the new pulse case claims wider than they are
 
-- [ ] Nothing in the suite holds the rate the tunnel's pulse runs at
-  - **Issue**: `src/render.ts:185` and `index.html:2940` both draw the walls off
-    `sin(state.time * 3 + row * 0.15) * 0.3 + 0.7`, and the 3 is asserted
-    nowhere. Verified rather than argued: put to `* 6` in both files, with
-    `tsc` rerun, all 996 cases stay green. The apex case 0.16.15 added does not
-    close it and cannot as written - its share is `pulse > 0.6` turned into
-    `sin(...) > -1/3`, which is 60.82% of a period whatever the period is, so
-    the figure belongs to the threshold alone and reads the same 438 of 720 at
-    either rate. The one place the rate does reach that case is its window,
-    `PERIOD = (2 * Math.PI) / 3` at `test/warp.test.mjs:569`, and it cuts the
-    wrong way: a rate that is a multiple of 3 spans whole periods and passes,
-    while a rate that is not spans a fraction of one and fails the case on a
-    figure that is still true of the drawing. The rate is quoted in prose in
-    both renderers' comments and at `test/palette-contrast.test.mjs:230`, which
-    is the state four versions went on for the hint row's ink.
-  - **Goal**: hold the rate off the drawing, in both builds, rather than
-    widening the apex case - and then read the apex case's window off whatever
-    holds it, so the two cannot drift apart. The apex's own ink is the reading:
-    its DARK_BLUE-to-BLUE transitions are one period apart, so timing two
-    successive ones over a window a few units long gives 2.0944 for the rate
-    drawn and a different figure for any other. Counting the transitions
-    instead does not separate every rate and is the trap to avoid - over a
-    window of `2 * PI / 3` a rate of 4 flips twice, exactly as 3 does, while 6
-    flips four times.
-  - From: Code Review Override - the rate the tunnel's pulse runs at is pinned nowhere
+#### Found Issues
+
+- [ ] The sampling margin is given as a third where the rate it names misses by a quarter
+  - **Issue**: `test/warp.test.mjs:627-632` closes the window's rationale with "360
+    readings to a declared period, so a gap is resolved to 0.28% of one and a wrong
+    rate misses by at least a third of the figure". The resolution is right - `STEP`
+    is `PERIOD / 360`, 0.278% - and the margin is not. "The figure" is the declared
+    period the sentence has just been measuring in, 2.0944s, and the nearest wrong
+    rate the same comment names is 4, whose period is 1.5708s: the miss is 0.5236s,
+    a quarter of the declared figure and not a third. It is a third only of the
+    measured gap, which is the one quantity in the paragraph the sentence is not
+    written in, and that reading fails on its own terms anyway - a rate of 2.5
+    misses by 16.7% of the measured gap and 3.5 by the same, both under a third
+    either way. Unbounded as written: the claim is false for every rate inside 0.3%
+    of 3, which is where the 0.28% resolution is what decides the case. The
+    assertion is unaffected and stays - the tolerance is one `STEP`, not a third of
+    anything - so what is wrong is the margin a later reader would size a
+    re-sampling against.
+  - **Goal**: give the margin as a quarter of the declared period and name the rate
+    it is a quarter at, which is the 4 the paragraph above already singles out as
+    the trap - 1.5708s against 2.0944s, 25.0%, against a resolution of 0.28%. Say it
+    of the rates the case is built to catch rather than of "a wrong rate", since a
+    rate arbitrarily close to 3 misses by arbitrarily little and the assertion
+    catching it at one `STEP` is the real statement of the margin.
+  - From: Code Review Override - two margins the new pulse case claims wider than they are
+- [ ] "Only a rate that changes the number of whole periods moves a count" is false at 5
+  - **Issue**: `test/warp.test.mjs:613-618` justifies timing over counting with "over
+    a window of `2 * PI / 3` a rate of 4 flips twice, exactly as 3 does, so a case
+    built on the count would pass at 4 and report the rate held; only a rate that
+    changes the number of whole periods in the window, such as 6 at four flips,
+    moves a count at all". The first half holds and is worth keeping: counted over
+    that window from the apex's own phase offset of `row * 0.15` at row 3, rate 3
+    flips twice, rate 4 flips twice, rate 6 flips four times. The "only" does not. A
+    rate of 5 holds 1.667 periods in the same window - one whole period, the same as
+    3 and 4 - and flips three times, because what the window's end lands past is a
+    crossing and not a period boundary. So a count does move at a rate that leaves
+    the whole-period count alone, and the stated reason a count cannot separate
+    every rate is not the reason. The case itself is sound and the negative controls
+    pass: `* 6` into either `pulse` line under a constant still reading 3 fails
+    naming 6.0000, and `* 4` fails naming 4.0000.
+  - **Goal**: drop the "only" clause, or replace it with what the arithmetic
+    supports - a count is the number of crossings of `sin(...) = -1/3` the window
+    spans, which moves at some wrong rates and not at others, 4 being the one that
+    does not. The true claim the paragraph needs is the weaker one it already makes:
+    a count does not separate every rate, 4 against 3 being the case, which is why
+    the gap is timed.
+  - From: Code Review Override - two margins the new pulse case claims wider than they are
 
 ## Quick Wins
 
@@ -80,24 +102,8 @@ assertions stay in `test/`.
 Finished items, archived from `## Current` with the `From:` line recording
 the roadmap section each one came from.
 
-> 254 earlier items in `TODO-archive.md`, newest last.
+> 255 earlier items in `TODO-archive.md`, newest last.
 
-- [x] The shield bar is credited with four columns it does not draw
-  - **Issue**: `index.html:2993` and `src/render.ts:228` both say that over "the
-    other 138 columns" at the corridor's top row the same height is the shield
-    bar's own bottom edge. The bar is `barWidth = w - 4` drawn from `barStart = 2`
-    (`index.html:3480`, `src/render.ts:782`), so on the 140-column grid the
-    sentence is about it runs columns 2 to 137 - 136 cells - while the HUD puts
-    `║` at columns 0 and 139 and leaves 1 and 138 undrawn. Of the 138 non-wall
-    columns on that row only 134 carry the bar above them, so the figure credits
-    the bar with the four columns at the frame. The argument it supports is
-    untouched, and the reading beside it was taken over 134.
-  - **Goal**: say 134 of the other 138 where the figure is quoted, in both builds,
-    with `barWidth = w - 4` from `barStart` 2 as the reason it is not the whole
-    row. The release note for 1.0.0-alpha.0.16.13 was corrected in place by the
-    code review this turn and already reads that way, so the two comments are what
-    is left.
-  - From: UI/UX Override - the pulse, the paper and the two cells at the top of the corridor
 - [x] "never for colour" is false of both files the new case names for it
   - **Issue**: the new case's docstring in `test/palette-contrast.test.mjs` rests
     its account of how the regression was missed on "test/menu-layout.test.mjs and
@@ -185,3 +191,28 @@ the roadmap section each one came from.
     rebuild from the file, in the negative control of the case this release was
     spent widening.
   - From: Code Review Override - three figures the turn's own comments do not support
+- [x] Nothing in the suite holds the rate the tunnel's pulse runs at
+  - **Issue**: `src/render.ts:185` and `index.html:2940` both draw the walls off
+    `sin(state.time * 3 + row * 0.15) * 0.3 + 0.7`, and the 3 is asserted
+    nowhere. Verified rather than argued: put to `* 6` in both files, with
+    `tsc` rerun, all 996 cases stay green. The apex case 0.16.15 added does not
+    close it and cannot as written - its share is `pulse > 0.6` turned into
+    `sin(...) > -1/3`, which is 60.82% of a period whatever the period is, so
+    the figure belongs to the threshold alone and reads the same 438 of 720 at
+    either rate. The one place the rate does reach that case is its window,
+    `PERIOD = (2 * Math.PI) / 3` at `test/warp.test.mjs:569`, and it cuts the
+    wrong way: a rate that is a multiple of 3 spans whole periods and passes,
+    while a rate that is not spans a fraction of one and fails the case on a
+    figure that is still true of the drawing. The rate is quoted in prose in
+    both renderers' comments and at `test/palette-contrast.test.mjs:230`, which
+    is the state four versions went on for the hint row's ink.
+  - **Goal**: hold the rate off the drawing, in both builds, rather than
+    widening the apex case - and then read the apex case's window off whatever
+    holds it, so the two cannot drift apart. The apex's own ink is the reading:
+    its DARK_BLUE-to-BLUE transitions are one period apart, so timing two
+    successive ones over a window a few units long gives 2.0944 for the rate
+    drawn and a different figure for any other. Counting the transitions
+    instead does not separate every rate and is the trap to avoid - over a
+    window of `2 * PI / 3` a rate of 4 flips twice, exactly as 3 does, while 6
+    flips four times.
+  - From: Code Review Override - the rate the tunnel's pulse runs at is pinned nowhere

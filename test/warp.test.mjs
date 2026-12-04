@@ -536,9 +536,9 @@ for (const build of BUILDS) {
     // belongs to pulses between.
     //
     // Neither half needs a canvas. `pulse` is
-    // `sin(time * 3 + row * 0.15) * 0.3 + 0.7`, which carries no column term, so
-    // the two cells of one row are at one phase of it and cannot disagree; and
-    // `pulse > 0.6` is `sin(...) > -1/3`, which holds over
+    // `sin(time * TUNNEL_PULSE_RATE + row * 0.15) * 0.3 + 0.7`, which carries
+    // no column term, so the two cells of one row are at one phase of it and
+    // cannot disagree; and `pulse > 0.6` is `sin(...) > -1/3`, which holds over
     // `1 - (PI - 2 * asin(1/3)) / (2 * PI)` of a period - 60.82%. Counted off
     // painted buffers rather than asserted against the expression, so a re-tune
     // of the threshold moves this case rather than passing under it: put
@@ -546,12 +546,14 @@ for (const build of BUILDS) {
     //
     // The rate is the one thing in that expression this case does not hold, and
     // it cannot: the share is a property of the threshold alone, so the count
-    // is the same whatever the sine runs at. `state.time * 3` put to `* 6`
-    // reads the same 438 of 720 readings and leaves the whole suite green in
-    // both builds, and nothing else in the suite pins the rate either. What
-    // the window below does assume is the 3 - at a rate that is not a multiple
-    // of it the window is a fractional number of periods and the count drifts
-    // off the figure, which would fail this case on a figure that is still
+    // is the same whatever the sine runs at. `state.time * 3` put to `* 6` read
+    // the same 438 of 720 readings and left the whole suite green in both
+    // builds, which is what the case below this one now answers - and the
+    // window here is read off the same `TUNNEL_PULSE_RATE` it times, so a
+    // retune moves both and this case cannot drift off the drawing. Reading
+    // the window off a 3 written here is what would make a legitimate retune
+    // fail this case: the window would be a fractional number of periods and
+    // the count would slide off the figure while the share it describes stayed
     // true of the drawing.
     //
     // Read at 140x45, which is the grid every figure in that comment is counted
@@ -563,10 +565,11 @@ for (const build of BUILDS) {
     const gameBottom = 45 - FOOTER_ROWS;
     const { left, right } = build.tunnelSpan(gameTop, gameTop, gameBottom, 140);
 
-    // One period of `sin(time * 3)`, sampled finely enough that the share is the
+    // One period of the wall pulse, sampled finely enough that the share is the
     // sine's rather than the sampling's: 720 readings put the band below within
-    // a seventh of a percent of the closed form.
-    const PERIOD = (2 * Math.PI) / 3;
+    // a seventh of a percent of the closed form. Read off the constant the
+    // drawing runs on, which is 2.0944 seconds at its own rate of 3.
+    const PERIOD = (2 * Math.PI) / build.TUNNEL_PULSE_RATE;
     const READINGS = 720;
     const inks = [];
     for (let i = 0; i < READINGS; i++) {
@@ -589,6 +592,86 @@ for (const build of BUILDS) {
     assert.ok(Math.abs(share - 0.6082) <= 0.01,
       '`pulse > 0.6` is `sin(...) > -1/3`, which holds over 60.82% of every period, so the '
       + `apex's DARK_BLUE share should be that; counted ${(100 * share).toFixed(2)}%`);
+  });
+
+  test(`${build.name}: the apex times one pulse period at 2 * PI / TUNNEL_PULSE_RATE`, () => {
+    // The rate the walls pulse at, held off the drawing rather than off the
+    // expression that draws with it. Until 0.16.16 it was the literal 3 written
+    // into `src/render.ts` and `index.html` and asserted nowhere: put to `* 6`
+    // in both files, with `tsc` rerun, all 996 cases stayed green - the apex
+    // case above included, because that case reads a *share* of a period and a
+    // share is a property of the threshold alone. The rate was quoted in prose
+    // in both renderers' comments and in test/palette-contrast.test.mjs, which
+    // is the state four versions went on for the hint row's ink.
+    //
+    // What separates one rate from another is the length of a period, and the
+    // apex's own ink is a reading of it. Band 1 is DARK_BLUE wherever
+    // `pulse > 0.6` and BLUE below it, so the reading at which it falls from the
+    // first to the second comes once per period and two successive falls are one
+    // period apart: 2.0944 seconds at a rate of 3, 1.0472 at 6, 1.5708 at 4.
+    //
+    // Timed rather than counted, which is the trap to avoid here - a count of
+    // the transitions does not separate every rate. Over a window of
+    // `2 * PI / 3` a rate of 4 flips twice, exactly as 3 does, so a case built
+    // on the count would pass at 4 and report the rate held; only a rate that
+    // changes the number of whole periods in the window, such as 6 at four
+    // flips, moves a count at all.
+    //
+    // The window is read off `TUNNEL_PULSE_RATE`, so a deliberate retune moves
+    // this case with it rather than failing it. What that leaves the case
+    // holding is the drawing against the constant: a 6 written back into either
+    // `pulse` line under a constant still reading 3 halves every gap below and
+    // fails here, which is the whole of what nothing held before.
+    const RATE = build.TUNNEL_PULSE_RATE;
+    const PERIOD = (2 * Math.PI) / RATE;
+    // Three declared periods, so two successive falls are inside the window
+    // whatever phase it opens on - two would be enough at the declared rate and
+    // not at half of it, where the window holds one and a half periods and can
+    // catch a single fall. 360 readings to a declared period, so a gap is
+    // resolved to 0.28% of one and a wrong rate misses by at least a third of
+    // the figure.
+    const WINDOW = 3 * PERIOD;
+    const READINGS = 1080;
+    const STEP = WINDOW / READINGS;
+
+    // Read at 140x45 on the corridor's first row, as the apex case above is,
+    // and off the left cell alone - that the right one agrees with it is what
+    // the case above walks, over the same grid and the same row.
+    const game = quietRun(build, 140, 45);
+    const screen = new build.ScreenBuffer(140, 45);
+    const gameTop = HUD_ROWS;
+    const gameBottom = 45 - FOOTER_ROWS;
+    const { left } = build.tunnelSpan(gameTop, gameTop, gameBottom, 140);
+
+    // Each fall is timed at the midpoint of the two readings that straddle it,
+    // which puts it within half a step of where the sine crossed.
+    const falls = [];
+    let prev = null;
+    for (let i = 0; i < READINGS; i++) {
+      game.state.time = i * STEP;
+      build.renderGame(screen, game.state);
+      const ink = screen.fg[gameTop * screen.width + left];
+      if (prev === build.C.DARK_BLUE && ink === build.C.BLUE) {
+        falls.push(i * STEP - STEP / 2);
+      }
+      prev = ink;
+    }
+
+    assert.ok(falls.length >= 2,
+      `the apex fell from DARK_BLUE to BLUE ${falls.length} time(s) over ${WINDOW.toFixed(4)}s, `
+      + `which is three periods of the declared rate of ${RATE} - a window that holds fewer `
+      + 'than two falls is a pulse running slower than the constant says, so there is no gap '
+      + 'to time');
+
+    for (let i = 1; i < falls.length; i++) {
+      const gap = falls[i] - falls[i - 1];
+      assert.ok(Math.abs(gap - PERIOD) <= STEP,
+        `two successive DARK_BLUE-to-BLUE falls at the apex were ${gap.toFixed(4)}s apart, `
+        + `and one period of \`sin(time * ${RATE})\` is ${PERIOD.toFixed(4)}s - the pulse is `
+        + `being drawn at a rate of ${(((2 * Math.PI) / gap)).toFixed(4)} rather than the `
+        + `${RATE} TUNNEL_PULSE_RATE declares, so the drawing and the constant have drifted `
+        + `apart (timed to ${STEP.toFixed(4)}s, one sampling step)`);
+    }
   });
 }
 
