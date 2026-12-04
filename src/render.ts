@@ -4,7 +4,7 @@ import { ScreenBuffer } from './screen';
 import {
   GameState, C, DEBUG_MODE_NAMES, BASE_SPEED_START, SHAKE_TIME, ROLL_TIME,
   tunnelSpan, tracerDrawn, POWERUP_GLYPHS, detailTier,
-  blockSize, BOSS_HP, BOSS_SIZE_MULT,
+  blockSize, BOSS_HP, BOSS_SIZE_MULT, TUNNEL_PULSE_RATE,
 } from './types';
 
 // The tunnel's geometry moved to types.ts, where the hit test can read the same
@@ -182,7 +182,12 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     // Wall character and color based on depth
     let wallChar: string;
     let wallColor: number;
-    const pulse = sin(state.time * 3 + row * 0.15) * 0.3 + 0.7;
+    // The rate is TUNNEL_PULSE_RATE rather than a 3 written here, because the 3
+    // was written here and in index.html and asserted nowhere: put to 6 in both
+    // it left the whole suite green. types.ts says what the number is and which
+    // case pins it; the 0.15 is the per-row phase skew that makes the pulse
+    // travel down the corridor instead of flashing it all at once.
+    const pulse = sin(state.time * TUNNEL_PULSE_RATE + row * 0.15) * 0.3 + 0.7;
 
     // The depth ramp, and the one thing it deliberately does not do: the two far
     // bands are separated by coverage alone, and the pair is left that way.

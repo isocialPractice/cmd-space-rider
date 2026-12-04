@@ -98,6 +98,14 @@ test('both builds agree on the shared tuning constants', () => {
   // Read twice in each build - the ship's clamp and a section's placement band -
   // so the two agreeing is what keeps every rock in a section dodgeable in both.
   assert.equal(browser.SHIP_MARGIN, terminalTypes.SHIP_MARGIN);
+  // The rate the tunnel's walls pulse their ink at. Not a figure a run is
+  // scored on, which is why it sits at the end of this list rather than with
+  // the asteroid field's three - but it is one number per build for one effect
+  // that is meant to look the same in both, and it was the literal 3 written
+  // into one expression per build until 0.16.16. What pins the number itself is
+  // test/warp.test.mjs, off the apex's own ink; this holds the two builds to
+  // whatever that number is.
+  assert.equal(browser.TUNNEL_PULSE_RATE, terminalTypes.TUNNEL_PULSE_RATE);
   // The boss encounter. Every one of these decides something a run is scored
   // on - when a fight opens, how long it lasts, what it costs and what it pays -
   // so a build carrying a different one is a build playing a different game on

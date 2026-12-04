@@ -227,12 +227,17 @@ function tunnelBands() {
  * Every ink the four bands can be on at one instant: one of each band's pair,
  * independently, which is 16 arrangements and not 2.
  *
- * Independent because `pulse` is a function of the row - `sin(time*3 +
- * row*0.15)` - so two rows in two bands are at different phases of it on the
- * same frame. That is the whole mechanism behind the far pair: band 1 takes
- * DARK_BLUE or BLUE and band 2 takes BLUE or BRIGHT_BLUE, and a frame holding a
- * band-1 row below the threshold and a band-2 row above it has both bands
- * carrying BLUE at once.
+ * Independent because `pulse` is a function of the row -
+ * `sin(time*TUNNEL_PULSE_RATE + row*0.15)` - so two rows in two bands are at
+ * different phases of it on the same frame. The rate is 3 and is named rather
+ * than written into the expression; test/warp.test.mjs times it off the apex's
+ * own ink, and nothing here reads it - a share of the pulse is a property of
+ * the threshold, so every figure below holds at any rate.
+ *
+ * The phase is the whole mechanism behind the far pair: band 1 takes DARK_BLUE
+ * or BLUE and band 2 takes BLUE or BRIGHT_BLUE, and a frame holding a band-1
+ * row below the threshold and a band-2 row above it has both bands carrying
+ * BLUE at once.
  */
 function arrangements(bands) {
   const out = [];

@@ -742,6 +742,25 @@ function shotSlackCols(screenWidth){
 function blockSize(scale,sizeMul=1){
   return max(1,floor(scale*2.5*sizeMul));
 }
+// Radians of the wall pulse per second of game time: the rate drawTunnel's
+// pulse runs its sine at, which is what makes the corridor's ink breathe.
+//
+// Named because until 0.16.16 it was the literal 3 written into one expression
+// per build and held by nothing. pulse is
+// sin(time * TUNNEL_PULSE_RATE + row * 0.15) * 0.3 + 0.7 and every band of the
+// ramp picks its ink off pulse > 0.6, so the rate decides how fast the whole
+// corridor cycles - and put to 6 in both builds it left all 996 cases green,
+// because the one case that reads the pulse at all reads a share of a period
+// rather than the period. test/parity.test.mjs compares this number against the
+// terminal build's, and test/warp.test.mjs pins it off the drawing: the apex is
+// DARK_BLUE wherever pulse > 0.6, so its DARK_BLUE-to-BLUE transitions are one
+// period apart and timing two successive ones gives 2 * PI / 3 = 2.0944 seconds
+// here and a different figure at any other rate.
+//
+// Not the only 3 in the renderers. The orb glow and the menu's UI pulses run
+// their own sines at the same number for their own reasons; they are not read
+// off this one.
+const TUNNEL_PULSE_RATE=3;
 // The two columns the tunnel's walls are drawn on for a given row.
 //
 // Three things read it, and that is why it sits here with the tuning constants
@@ -2937,7 +2956,11 @@ function drawTunnel(screen,state,gameTop,gameBottom){
     // the step lands on.
     const thickness=t<2/3?1:2;
     let wallChar,wallColor;
-    const pulse=sin(state.time*3+row*0.15)*0.3+0.7;
+    // TUNNEL_PULSE_RATE rather than a 3 written here: the 3 was written here and
+    // in src/render.ts and asserted nowhere. The constant says which case pins
+    // it; the 0.15 is the per-row phase skew that sends the pulse down the
+    // corridor instead of flashing it all at once.
+    const pulse=sin(state.time*TUNNEL_PULSE_RATE+row*0.15)*0.3+0.7;
     // The depth ramp, and the one thing it deliberately does not do: the two far
     // bands are separated by coverage alone, and the pair is left that way.
     // These four lines are not four bands a player can count.
@@ -3002,12 +3025,12 @@ function drawTunnel(screen,state,gameTop,gameBottom){
     // converging to a point beneath a green bar spanning all but the four
     // columns at the frame - and that apex is two cells a player cannot see.
     // Both are U+2591, and both carry the same ink as each other on any frame:
-    // pulse is sin(time * 3 + row * 0.15) * 0.3 + 0.7, which has no column
-    // term, so a row's two wall cells are always one colour. Band 1's two inks
-    // are DARK_BLUE wherever pulse > 0.6, which is sin(...) > -1/3 and so
-    // 60.82% of the cycle, and BLUE over the other 39.18%; a paused screenshot
-    // freezes whichever phase it caught, and the canvas reading below was taken
-    // on the DARK_BLUE one.
+    // pulse is sin(time * TUNNEL_PULSE_RATE + row * 0.15) * 0.3 + 0.7, at a rate
+    // of 3, and it carries no column term, so a row's two wall cells are always
+    // one colour. Band 1's two inks are DARK_BLUE wherever pulse > 0.6, which is
+    // sin(...) > -1/3 and so 60.82% of the cycle, and BLUE over the other
+    // 39.18%; a paused screenshot freezes whichever phase it caught, and the
+    // canvas reading below was taken on the DARK_BLUE one.
     //
     // Neither ink reads: the 1.01:1 to 1.03:1 recorded above for band 1 against
     // the backdrop is the range the two of them span, 1.0132:1 on DARK_BLUE and

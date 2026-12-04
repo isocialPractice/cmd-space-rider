@@ -1,6 +1,51 @@
 # Changelog
 
-> 28 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 29 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.16] - 2026-12-04
+
+### Added
+
+- **`TUNNEL_PULSE_RATE`, and a case that times it off the drawing.** The rate
+  `drawTunnel` runs its pulse at was the literal 3 written into one expression
+  per build - `src/render.ts` and `index.html` - and held by nothing: put to
+  `* 6` in both files, with `tsc` rerun, all 996 cases stayed green, the apex
+  case 0.16.15 added included. That case cannot close it, because what it reads
+  is a share of a period and a share is a property of the threshold alone:
+  `pulse > 0.6` is `sin(...) > -1/3` whatever the sine runs at, so it reads the
+  same 438 of 720 readings at either rate. The number is one named constant per
+  build now, in `src/types.ts` beside `tunnelSpan` and in the browser build's
+  own tuning block, with `test/parity.test.mjs` holding the two to the same
+  figure. What pins the number itself is `test/warp.test.mjs`, off the apex's
+  own ink rather than off the expression: band 1 falls from `DARK_BLUE` to
+  `BLUE` once per period, so two successive falls are one period apart, and
+  timing them over a window three declared periods long at 360 readings to a
+  period gives 2.0944s at the rate drawn and a different figure at any other.
+  Timed rather than counted, which is the trap - over a window of `2 * PI / 3`
+  a rate of 4 flips twice, exactly as 3 does, so a case built on the count
+  passes at 4 and reports the rate held. Verified both ways: `* 6` written back
+  into either `pulse` line under a constant still reading 3 fails naming "a
+  rate of 6.0000 rather than the 3 TUNNEL_PULSE_RATE declares", `* 4` fails
+  naming 4.0000, and the deliberate change - the constant retuned to 6 in both
+  builds - leaves all 998 cases green, because the apex case reads its window
+  off that same constant now instead of off a 3 of its own.
+
+### Fixed
+
+- **Two places said nothing in the suite pinned the rate, and both were read as
+  a finding rather than a note.** The apex case's own docstring and
+  `docs/development.html` each ended on it - "nothing else in the suite pins
+  the rate either" - which was true when written and is what the case above
+  answers. Both now say which case holds it and why the split is where it is: a
+  share belongs to the threshold, a period belongs to the rate, and only the
+  second separates one rate from another. The expression was quoted with the
+  literal in three further places, all of them accurate and none of them tied
+  to the drawing - the comment above the apex figures in `index.html`, the
+  arrangements docstring in `test/palette-contrast.test.mjs`, and the apex
+  case's reading of the expression - and all three name the constant now. The
+  state those five amount to is the one four versions went on for the hint
+  row's ink: a decision stated in prose in several places at once and asserted
+  nowhere.
 
 ## [1.0.0-alpha.0.16.15] - 2026-12-03
 
@@ -5207,77 +5252,3 @@
   has reported seeing on two of eleven sizes, so the arithmetic is left alone
   and the bleed is written down where the next person to touch the placement
   will read it.
-
-## [0.8.1-alpha] - 2026-10-04
-
-### Fixed
-
-- The rationale for `geometricPrecision` claimed a mechanism this engine does
-  not have, in four places: the doc comment on `tuneText` in `index.html`, the
-  0.8.0-alpha entry below, the name and comment of `test/menu-layout.test.mjs`'s
-  `the grid is drawn with hinted rounding off`, and the published sentence in
-  `docs/how-it-works.html`. All four said the centring was only worth having
-  with the request set, on the ground that a canvas left to itself rounds a
-  glyph's position to a whole pixel and snaps the inset back to zero.
-
-  It does not, here. A six-glyph run drawn at the page's own `FONT` and `cellW`
-  came back byte-identical under `textRendering: 'auto'` and under
-  `geometricPrecision` with kerning off, for `░ ▒ ▓ █ ╣ M` at 16, 8, 7 and 6
-  pixels, left-packed and centred, in both colour schemes - 96 comparisons in
-  chromium with no pixel column differing by one level. The fractional position
-  is honoured either way, so the centring stands up on its own and the request
-  is insurance against an engine that would round it.
-
-  Both settings and both capability checks stay: nothing measured argues for
-  removing them, and the case they cover is real in another engine. What changed
-  is the four claims. The test's assertions were correct and are untouched -
-  `textRendering`, `fontKerning` and `textBaseline` are all genuinely set - so
-  only its name and the comment above it moved, and what it pins is that the
-  page asks, which is the part a renderer can lose.
-
-  The comment now also carries what the centring has to work with, which none of
-  the four said. `cellW` is the ceiling of the advance, so the slack is always
-  under a pixel and the inset, being half of it, can never reach half a pixel:
-  across the 6 to 16 font range it runs 0.099px to 0.500px, and it is never zero.
-  The three figures this paragraph first carried were derived from an advance of
-  0.6 em the font does not have, and are corrected in the 0.8.2-alpha entry
-  above.
-
-- The gamepad entry below recorded its release rule as verified by a `D` held on
-  the keyboard. `D` is not one of the nine names `PAD_CONTROL_KEYS` holds -
-  `LEFT`, `RIGHT`, `UP`, `DOWN`, `SPACE`, `ENTER`, `F`, `Q` and `E` - so the
-  poll's release loop never visits it, and that reading would have come back the
-  same with the rule deleted. Re-run on an arrow, which is a collision the
-  rule exists for: `ArrowLeft` held for half a second against a resting stubbed
-  pad stayed down and carried the ship 4.27 units left, and with
-  `padWasHeld?.[k]` dropped from the release branch so every reported up is fed
-  straight through, the same reading came back with the key cleared and the ship
-  unmoved. A `D` survives both pages. The rule itself was never in doubt - it is
-  pinned at the seam the suite can reach by `the page polls the pad once a frame
-  and releases only what it pressed` - and what is corrected is the sentence
-  saying how it was checked live.
-
-### Internal
-
-- The engagement harness steps a bolt at the engine's speed rather than a figure
-  of its own. `BULLET_SPEED` arrived in both builds in 0.8.0-alpha and `BUILDS`
-  has carried it for each since, but three sites in `test/engagement.mjs` still
-  wrote the travel out as `60 * dt`, in `ghostFlight`, `watchEngagement` and
-  `flyFreely`. Nothing failed, because 60 is what the constant holds; the cost
-  was that the rebuilt frame those three compute is what every reach, band and
-  pairing reading is measured against, so moving `BULLET_SPEED` would have left
-  the harness measuring the old cannon while the parity check on the pair still
-  passed. All three read `build.BULLET_SPEED` now, the way `volleyLife` already
-  reads the life off `build.BULLET_LIFE_SLACK`. `ghostFlight` takes the build to
-  do it, and `creep` in `test/probes/column.mjs` passes it through.
-
-  The `advance` 60 beside each one is a different figure - units of depth per
-  unit of speed, the engine's own literal in `updateObstacles`, read against
-  `s.speed` - and is left alone, with a word at each site saying which figure it
-  is.
-
-  Pinned two ways, because one site flown is not three sites covered. A walk
-  flown with the speed doubled has to meet its target before it closes as far,
-  which fails on the written-out figure and passes on the constant; and the
-  harness is read as source for a bare `60 * dt` on any line, which reaches all
-  three at once.

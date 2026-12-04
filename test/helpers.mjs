@@ -39,7 +39,7 @@ const EXPORTS = [
   'renderGame', 'renderTitleScreen', 'renderDebugMenu', 'renderGameOver', 'drawPauseOverlay',
   'renderNameEntry', 'nameEntryHint',
   'LEADERBOARD_HEAD', 'leaderText', 'leaderboardLayout', 'detailBadge',
-  'tunnelSpan', 'tracerLit', 'tracerDrawn', 'SHIP_MARGIN',
+  'tunnelSpan', 'tracerLit', 'tracerDrawn', 'SHIP_MARGIN', 'TUNNEL_PULSE_RATE',
   'DEBUG_MODES', 'DEBUG_MODE_NAMES',
   'RNG', 'seedRng', 'seededRandom',
   'shakeOffset', 'rollWings', 'loadBestScore', 'saveBestScore', 'loadCrt', 'saveCrt',

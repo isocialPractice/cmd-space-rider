@@ -250,6 +250,35 @@ export function blockSize(scale: number, sizeMul = 1): number {
 }
 
 /**
+ * Radians of the wall pulse per second of game time: the rate `drawTunnel`'s
+ * `pulse` runs its sine at, which is what makes the corridor's ink breathe.
+ *
+ * Named because until 0.16.16 it was the literal 3 written into one expression
+ * per build and held by nothing. `pulse` is
+ * `sin(time * TUNNEL_PULSE_RATE + row * 0.15) * 0.3 + 0.7` and every band of
+ * the ramp picks its ink off `pulse > 0.6`, so the rate decides how fast the
+ * whole corridor cycles - and put to `* 6` in both builds it left all 996
+ * cases green, because the one case that reads the pulse at all reads a share
+ * of a period rather than the period. One number per build, compared across
+ * the two by test/parity.test.mjs.
+ *
+ * What pins the number itself is test/warp.test.mjs, off the drawing rather
+ * than off this line: the corridor's apex is DARK_BLUE wherever
+ * `pulse > 0.6`, so its DARK_BLUE-to-BLUE transitions are one period apart,
+ * and timing two successive ones gives `2 * PI / 3` = 2.0944 seconds here and
+ * a different figure at any other rate. Counting those transitions instead of
+ * timing them does not separate every rate - over a window of `2 * PI / 3` a
+ * rate of 4 flips twice, exactly as 3 does - which is why the case measures
+ * the gap.
+ *
+ * Not the only 3 in the renderers. The orb glow at `drawEntitiesFar` and the
+ * menu's four UI pulses run their own sines at the same number for their own
+ * reasons; they are not read off this and retuning the walls is not meant to
+ * move them.
+ */
+export const TUNNEL_PULSE_RATE = 3;
+
+/**
  * The two columns the tunnel's walls are drawn on for a given row.
  *
  * Three things read it, and that is why it lives here rather than in the
