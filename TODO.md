@@ -8,56 +8,6 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
-### Code Review Override - two margins the new pulse case claims wider than they are
-
-#### Found Issues
-
-- [ ] The sampling margin is given as a third where the rate it names misses by a quarter
-  - **Issue**: `test/warp.test.mjs:627-632` closes the window's rationale with "360
-    readings to a declared period, so a gap is resolved to 0.28% of one and a wrong
-    rate misses by at least a third of the figure". The resolution is right - `STEP`
-    is `PERIOD / 360`, 0.278% - and the margin is not. "The figure" is the declared
-    period the sentence has just been measuring in, 2.0944s, and the nearest wrong
-    rate the same comment names is 4, whose period is 1.5708s: the miss is 0.5236s,
-    a quarter of the declared figure and not a third. It is a third only of the
-    measured gap, which is the one quantity in the paragraph the sentence is not
-    written in, and that reading fails on its own terms anyway - a rate of 2.5
-    misses by 16.7% of the measured gap and 3.5 by the same, both under a third
-    either way. Unbounded as written: the claim is false for every rate inside 0.3%
-    of 3, which is where the 0.28% resolution is what decides the case. The
-    assertion is unaffected and stays - the tolerance is one `STEP`, not a third of
-    anything - so what is wrong is the margin a later reader would size a
-    re-sampling against.
-  - **Goal**: give the margin as a quarter of the declared period and name the rate
-    it is a quarter at, which is the 4 the paragraph above already singles out as
-    the trap - 1.5708s against 2.0944s, 25.0%, against a resolution of 0.28%. Say it
-    of the rates the case is built to catch rather than of "a wrong rate", since a
-    rate arbitrarily close to 3 misses by arbitrarily little and the assertion
-    catching it at one `STEP` is the real statement of the margin.
-  - From: Code Review Override - two margins the new pulse case claims wider than they are
-- [ ] "Only a rate that changes the number of whole periods moves a count" is false at 5
-  - **Issue**: `test/warp.test.mjs:613-618` justifies timing over counting with "over
-    a window of `2 * PI / 3` a rate of 4 flips twice, exactly as 3 does, so a case
-    built on the count would pass at 4 and report the rate held; only a rate that
-    changes the number of whole periods in the window, such as 6 at four flips,
-    moves a count at all". The first half holds and is worth keeping: counted over
-    that window from the apex's own phase offset of `row * 0.15` at row 3, rate 3
-    flips twice, rate 4 flips twice, rate 6 flips four times. The "only" does not. A
-    rate of 5 holds 1.667 periods in the same window - one whole period, the same as
-    3 and 4 - and flips three times, because what the window's end lands past is a
-    crossing and not a period boundary. So a count does move at a rate that leaves
-    the whole-period count alone, and the stated reason a count cannot separate
-    every rate is not the reason. The case itself is sound and the negative controls
-    pass: `* 6` into either `pulse` line under a constant still reading 3 fails
-    naming 6.0000, and `* 4` fails naming 4.0000.
-  - **Goal**: drop the "only" clause, or replace it with what the arithmetic
-    supports - a count is the number of crossings of `sin(...) = -1/3` the window
-    spans, which moves at some wrong rates and not at others, 4 being the one that
-    does not. The true claim the paragraph needs is the weaker one it already makes:
-    a count does not separate every rate, 4 against 3 being the case, which is why
-    the gap is timed.
-  - From: Code Review Override - two margins the new pulse case claims wider than they are
-
 ## Quick Wins
 
 Small, self-contained changes that build on state and rendering the engine
@@ -102,52 +52,8 @@ assertions stay in `test/`.
 Finished items, archived from `## Current` with the `From:` line recording
 the roadmap section each one came from.
 
-> 255 earlier items in `TODO-archive.md`, newest last.
+> 257 earlier items in `TODO-archive.md`, newest last.
 
-- [x] "never for colour" is false of both files the new case names for it
-  - **Issue**: the new case's docstring in `test/palette-contrast.test.mjs` rests
-    its account of how the regression was missed on "test/menu-layout.test.mjs and
-    test/versus.test.mjs read these same buffers for layout and never for colour".
-    Both read `fg`. `test/menu-layout.test.mjs:256` returns
-    `screen.fg[y * w + rows[y].indexOf(NAV_HINT)]` and asserts the two phases of
-    the debug menu's navigation hint differ, which is a control row's colour being
-    read; `test/versus.test.mjs:166` asserts `into.fg[at(2, 1)]` is
-    `C.BRIGHT_RED` and `:987` reads `screen.fg` across the reading row. The point
-    survives - neither pins which ink a row carries, which is why neither could
-    catch the re-ink - but the reason given is one a reader checking it will find
-    two counterexamples to in the first file they open.
-  - **Goal**: say that neither file asserts which ink a row is drawn in, rather
-    than that neither reads colour, and name the navigation hint's pulse as the
-    nearest thing the suite already had, since it is a control row read for
-    movement and not for legibility.
-  - From: UI/UX Override - the pulse, the paper and the two cells at the top of the corridor
-- [x] `drawFooter`'s comment sends a reader to a case it says weighs the other build
-  - **Issue**: `src/render.ts:987-992` sits directly on the hint row this turn
-    pinned and says of `test/palette-contrast.test.mjs` that "It weighs nothing of
-    this build, and says so in its own header: a terminal's colours belong to its
-    emulator, so there is no hex here for an assertion to read. A reader of this
-    file is being sent to a case about the other one." The turn is what made all
-    three clauses false: the control legends case now loads the terminal build and
-    walks this exact line, and that file's header says so in the opposite words at
-    `test/palette-contrast.test.mjs:67-78` - "The control legends case at the foot
-    of the file still weighs both builds". Verified rather than argued: with line
-    993 put to `C.GRAY` and `tsc` rerun, the case fails with "terminal, dark:
-    drawFooter's control hint row in a run is drawn in C.GRAY at column 20", so
-    the sentence saying nothing weighs this build is contradicted by the assertion
-    that names it. The chain arrives here too - `src/menu.ts:323` sends a reader to
-    this comment for where the figures come from - so the one sentence a re-inker
-    of either build reaches tells them the suite cannot see the change, which is
-    the belief that cost 0.16.11 and 0.16.12 four versions on one decision.
-  - **Goal**: say what the case now holds of this build. The accurate split is the
-    one the test's own header already draws: no hex is read out of `src/` or
-    `out/`, and what carries over is which `C` index an instruction may be drawn
-    in, which `test/parity.test.mjs:330-334` makes shared by asserting the two
-    builds' `C` maps name the same number for every colour. Weigh `src/render.ts:258`
-    in the same pass - "Nothing in the suite weighs this build's own colours, and
-    nothing can: they are the emulator's" is scoped to the band hex by the sentence
-    before it and still reads as an absolute - because one decision stated in two
-    places and drifting is what `Hint Row Ink 1` to `3` spent three turns on.
-  - From: Code Review Override - three figures the turn's own comments do not support
 - [x] The apex cells are given one ink of the two their band pulses between
   - **Issue**: `index.html:3003` says of the corridor's two top-row wall cells that
     "Each is DARK_BLUE U+2591, reads 1.07:1 within its own cell". Band 1 is
@@ -216,3 +122,48 @@ the roadmap section each one came from.
     window of `2 * PI / 3` a rate of 4 flips twice, exactly as 3 does, while 6
     flips four times.
   - From: Code Review Override - the rate the tunnel's pulse runs at is pinned nowhere
+- [x] The sampling margin is given as a third where the rate it names misses by a quarter
+  - **Issue**: `test/warp.test.mjs:627-632` closes the window's rationale with "360
+    readings to a declared period, so a gap is resolved to 0.28% of one and a wrong
+    rate misses by at least a third of the figure". The resolution is right - `STEP`
+    is `PERIOD / 360`, 0.278% - and the margin is not. "The figure" is the declared
+    period the sentence has just been measuring in, 2.0944s, and the nearest wrong
+    rate the same comment names is 4, whose period is 1.5708s: the miss is 0.5236s,
+    a quarter of the declared figure and not a third. It is a third only of the
+    measured gap, which is the one quantity in the paragraph the sentence is not
+    written in, and that reading fails on its own terms anyway - a rate of 2.5
+    misses by 16.7% of the measured gap and 3.5 by the same, both under a third
+    either way. Unbounded as written: the claim is false for every rate inside 0.3%
+    of 3, which is where the 0.28% resolution is what decides the case. The
+    assertion is unaffected and stays - the tolerance is one `STEP`, not a third of
+    anything - so what is wrong is the margin a later reader would size a
+    re-sampling against.
+  - **Goal**: give the margin as a quarter of the declared period and name the rate
+    it is a quarter at, which is the 4 the paragraph above already singles out as
+    the trap - 1.5708s against 2.0944s, 25.0%, against a resolution of 0.28%. Say it
+    of the rates the case is built to catch rather than of "a wrong rate", since a
+    rate arbitrarily close to 3 misses by arbitrarily little and the assertion
+    catching it at one `STEP` is the real statement of the margin.
+  - From: Code Review Override - two margins the new pulse case claims wider than they are
+- [x] "Only a rate that changes the number of whole periods moves a count" is false at 5
+  - **Issue**: `test/warp.test.mjs:613-618` justifies timing over counting with "over
+    a window of `2 * PI / 3` a rate of 4 flips twice, exactly as 3 does, so a case
+    built on the count would pass at 4 and report the rate held; only a rate that
+    changes the number of whole periods in the window, such as 6 at four flips,
+    moves a count at all". The first half holds and is worth keeping: counted over
+    that window from the apex's own phase offset of `row * 0.15` at row 3, rate 3
+    flips twice, rate 4 flips twice, rate 6 flips four times. The "only" does not. A
+    rate of 5 holds 1.667 periods in the same window - one whole period, the same as
+    3 and 4 - and flips three times, because what the window's end lands past is a
+    crossing and not a period boundary. So a count does move at a rate that leaves
+    the whole-period count alone, and the stated reason a count cannot separate
+    every rate is not the reason. The case itself is sound and the negative controls
+    pass: `* 6` into either `pulse` line under a constant still reading 3 fails
+    naming 6.0000, and `* 4` fails naming 4.0000.
+  - **Goal**: drop the "only" clause, or replace it with what the arithmetic
+    supports - a count is the number of crossings of `sin(...) = -1/3` the window
+    spans, which moves at some wrong rates and not at others, 4 being the one that
+    does not. The true claim the paragraph needs is the weaker one it already makes:
+    a count does not separate every rate, 4 against 3 being the case, which is why
+    the gap is timed.
+  - From: Code Review Override - two margins the new pulse case claims wider than they are

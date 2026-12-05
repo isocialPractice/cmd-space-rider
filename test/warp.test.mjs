@@ -613,9 +613,14 @@ for (const build of BUILDS) {
     // Timed rather than counted, which is the trap to avoid here - a count of
     // the transitions does not separate every rate. Over a window of
     // `2 * PI / 3` a rate of 4 flips twice, exactly as 3 does, so a case built
-    // on the count would pass at 4 and report the rate held; only a rate that
-    // changes the number of whole periods in the window, such as 6 at four
-    // flips, moves a count at all.
+    // on the count would pass at 4 and report the rate held. What a count reads
+    // is the number of crossings of `sin(...) = -1/3` the window spans, and
+    // that moves at some wrong rates and not at others: counted from the apex's
+    // own phase of `row * 0.15` at row 3, a rate of 6 flips four times and 5
+    // flips three, while 3.5 and 4 flip twice, exactly as 3 does. Whole periods
+    // in the window are not what decides it - 5 holds one of them, the same as
+    // 3 and 4 - so a count separates some wrong rates and misses the one
+    // nearest the constant, which is why the gap is timed instead.
     //
     // The window is read off `TUNNEL_PULSE_RATE`, so a deliberate retune moves
     // this case with it rather than failing it. What that leaves the case
@@ -628,8 +633,13 @@ for (const build of BUILDS) {
     // whatever phase it opens on - two would be enough at the declared rate and
     // not at half of it, where the window holds one and a half periods and can
     // catch a single fall. 360 readings to a declared period, so a gap is
-    // resolved to 0.28% of one and a wrong rate misses by at least a third of
-    // the figure.
+    // resolved to 0.28% of one, against a miss of 25.0% at the nearer of the
+    // two rates this case is built to catch: a rate of 4 holds a period of
+    // 1.5708s against the declared 2.0944s, a quarter of the declared figure,
+    // and 6 misses by half of it. That is the margin to size a re-sampling
+    // against, and not a floor over every wrong rate - one arbitrarily close to
+    // 3 misses by arbitrarily little, and what catches it is the assertion's own
+    // tolerance of one `STEP` below rather than any figure quoted here.
     const WINDOW = 3 * PERIOD;
     const READINGS = 1080;
     const STEP = WINDOW / READINGS;
