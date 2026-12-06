@@ -149,7 +149,7 @@ out. These carry the most risk to existing gameplay and are sequenced last.
 Presentation and platform refinements that do not change gameplay: rendering
 quality, browser integration, accessibility, and performance headroom.
 
-- [ ] **Decide whether Pages should deploy from Actions instead of the branch** -
+- [x] **Decide whether Pages should deploy from Actions instead of the branch** -
   `gh api repos/isocialPractice/cmd-space-rider/pages` reports
   `build_type: legacy` with `source: {branch: main, path: /}`, so the site is
   GitHub's own branch build and any workflow added to `.github/workflows/` would
@@ -158,7 +158,8 @@ quality, browser integration, accessibility, and performance headroom.
   is on the branch, with no build step available to it. Flipping the source on a
   working site can take it down, so this wants a decision rather than a run:
   leave it as it is, or set `build_type=workflow` and add a workflow that
-  uploads the root as the artifact. **Do not flip this unattended.**
+  uploads the root as the artifact.
+  - **Decision**: Deploy from branch (*leave it as it is*)
 
 ## Measurement
 
