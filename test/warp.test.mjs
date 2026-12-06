@@ -526,6 +526,67 @@ for (const build of BUILDS) {
     }
   });
 
+  test(`${build.name}: the two tiers fall on rows 3-32 and 33-47 at a 140x50 grid`, () => {
+    // The row ranges the thickness comment quotes, pinned at the grid they are
+    // quoted at. The case above holds the rule - 1 cell per side under t = 2/3
+    // and 2 at or over it - at an 80x24 buffer, which is the rule's statement
+    // and not the count: three places say "every row from 3 to 32 drew 1 cell
+    // per side and every row from 33 to 46 drew 2" of a browser pass over 150
+    // frames at 1400x900, and that is a 140x50 grid, where `gameBottom` is 48
+    // and the last row of the play area is 47.
+    //
+    // So the ranges were a reading of a window nothing in the suite opened, and
+    // the figure is one row short on the near end: at 140x50 the second tier is
+    // rows 33 to 47, fifteen rows, and row 47 draws 2 cells per side like the
+    // fourteen above it. Pinned here rather than left to the prose, because a
+    // count quoted in three files and asserted in none is the state this
+    // repository has spent several versions walking back.
+    //
+    // Counted the way the case above counts, outward from `tunnelSpan` over
+    // WALL_CHARS, so a ring row's own column reads as the wall still being
+    // drawn there. The grid is the only thing that moves between the two cases.
+    const game = quietRun(build, 140, 50);
+    const screen = new build.ScreenBuffer(140, 50);
+    build.renderGame(screen, game.state);
+
+    const gameTop = HUD_ROWS;
+    const gameBottom = 50 - FOOTER_ROWS;
+    const tiers = new Map();
+    for (let row = gameTop; row < gameBottom; row++) {
+      const text = rowText(screen, row);
+      const { left, right } = build.tunnelSpan(row, gameTop, gameBottom, screen.width);
+      const sides = [[left, -1], [right, 1]].map(([from, step]) => {
+        let cells = 0;
+        for (let x = from; x >= 0 && x < screen.width; x += step) {
+          if (!WALL_CHARS.has(text[x])) break;
+          cells++;
+        }
+        return cells;
+      });
+      assert.equal(sides[0], sides[1],
+        `row ${row} drew ${sides[0]} wall cells to the left of the corridor and ${sides[1]} to`
+        + ' the right, so the two walls are no longer the same thickness at one depth');
+      if (!tiers.has(sides[0])) tiers.set(sides[0], []);
+      tiers.get(sides[0]).push(row);
+    }
+
+    const span = (cells) => {
+      const rows = tiers.get(cells) ?? [];
+      return rows.length ? [rows[0], rows[rows.length - 1], rows.length] : null;
+    };
+    assert.deepEqual([...tiers.keys()].sort((a, b) => a - b), [1, 2],
+      'the walls came back at thicknesses '
+      + JSON.stringify([...tiers.keys()].sort((a, b) => a - b))
+      + ' - the cue has two tiers at this grid as it does at every other');
+    assert.deepEqual(span(1), [3, 32, 30],
+      'the first tier should run rows 3 to 32, thirty rows, which is the half of the quoted'
+      + ` count that holds; it came back as ${JSON.stringify(span(1))}`);
+    assert.deepEqual(span(2), [33, 47, 15],
+      'the second tier should run rows 33 to 47, fifteen rows - `gameBottom` is 48 here, so 47'
+      + ' is the last row of the play area and draws 2 cells per side; the comments say 33 to 46,'
+      + ` and it came back as ${JSON.stringify(span(2))}`);
+  });
+
   test(`${build.name}: the corridor's apex is two cells on one ink, 60.8% of the pulse apart`, () => {
     // `drawTunnel`'s comment in index.html says of the two wall cells at the top
     // of the corridor that they are DARK_BLUE over 60.8% of the pulse and BLUE
