@@ -8,6 +8,91 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
+### UI/UX Override - the readings a browser took at 0.16.16
+
+#### Found Issues
+
+- [ ] The Tests paragraph on the development page is two screens of unbroken prose
+  - **Issue**: `docs/development.html` holds its whole account of the suite in
+    one `<p>` of 966 words and 5,292 characters. Read in Chromium against the
+    page's own stylesheet, where `main` is `max-width: 80ch` over a 26.4px line
+    box, that paragraph is a 750 x 1794.6px box - 68 lines, ~80 characters a
+    line, 1.99 viewport-heights at 1400x900 and 4.25 at 390x844, and 13.7% of
+    the page's whole 13,133px scroll height. Inside it are 18 sentences
+    averaging 53.7 words, the longest 124, held together by 54 commas and no
+    semicolons. The page offers no way in: one `h1`, three `h2`, and no `h3` or
+    `h4` anywhere in 39,902 bytes, though `DESIGN_LANGUAGE.md` sets both on its
+    type scale at 20px/700 and 16px/700. So the only index is the nav's
+    Development dropdown with three anchors, and `#tests` lands the reader on
+    the heading directly above this paragraph. Six more paragraphs on the page
+    run over 300 words - 597, 441, 358, 347, 336 and 302 - and this is the one
+    that grew, in five of the last six releases.
+  - **Goal**: Resolve to [development-tests-paragraph.prompt.md](.claude/prompts/development-tests-paragraph.prompt.md)
+  - From: UI/UX Override - the readings a browser took at 0.16.16
+- [ ] The pause label's pulse reads as two inks alternating rather than one label pulsing
+  - **Issue**: `drawPauseOverlay` draws the label on
+    `pulse > 0.3 ? C.BRIGHT_YELLOW : C.BRIGHT_WHITE`, which is a threshold and
+    not a fade, so the label switches outright between two inks every 2.0944s -
+    63.1% of each period on `BRIGHT_YELLOW` and 36.9% on `BRIGHT_WHITE`, or
+    1.32s and 0.77s. Measured off painted frames at 1400x900 with the overlay
+    up, the swing between the two rungs is 1.070x of luminance over the label's
+    cells - 1.047:1 rung to rung, stroke contrast 19.69:1 to 21.00:1, a factor
+    of 1.067 - against a mean dE76 of 56.27 over the pixels carrying ink and
+    79.76 at the most. Driven through the same frames, the pair this replaced in
+    0.16.12 swung 8.713x of luminance, 2.442:1 rung to rung and 4.911x of stroke
+    contrast, at a comparable dE76 of 60.45. So the brightness amplitude fell by
+    a factor of 8.1 while the colour step did not move, and what used to read as
+    one thing breathing now reads as two inks swapping places. The hierarchy the
+    change was made for does hold: the label outranks its hint on both rungs in
+    both schemes, 2.18x and 2.32x of stroke contrast with the overlay up.
+  - **Goal**: either hold the label above its hint by a route that leaves the
+    pulse a pulse - a second ink on the dim rung that is darker rather than a
+    different hue, with the hint's own ink the lever rather than the label's - or
+    accept the swap and stop calling it a pulse in `drawPauseOverlay`, both
+    builds, so the next reader is not told an alternation is a pulse. Whichever
+    way, the 3:1 floor on the hint row and the label-over-hint ordering that
+    `test/palette-contrast.test.mjs` pins both stay.
+  - From: UI/UX Override - the readings a browser took at 0.16.16
+- [ ] The wall thickness count is one row short at its near end
+  - **Issue**: `src/render.ts:165-166`, `index.html:2942-2943` and
+    `test/warp.test.mjs:472` all say of a browser pass over 150 frames at
+    1400x900 that "every row from 3 to 32 drew 1 cell per side and every row
+    from 33 to 46 drew 2". 1400x900 is a 140x50 grid, where `gameBottom` is
+    `50 - FOOTER_ROWS` and the last row of the play area is 47. Counted over
+    exactly 150 frames of the browser build at that size, walking outward from
+    `tunnelSpan` over the same `WALL_CHARS` the case in `test/warp.test.mjs`
+    uses: rows 3 to 32 drew 1 cell per side, rows 33 to **47** drew 2 - fifteen
+    rows, not fourteen - and no row drew 3, so the rest of the claim holds. The
+    figure was a reading of a window nothing in the suite opened; a case pinning
+    both ranges at 140x50 was promoted into `test/warp.test.mjs` this run and
+    passes in both builds, so the drawing is now held and only the prose is
+    wrong.
+  - **Goal**: give the second tier as rows 33 to 47 in all three places, and say
+    the grid is 140x50 where the ranges are quoted, so the next reader can tell
+    which window the count belongs to without rebuilding it.
+  - From: UI/UX Override - the readings a browser took at 0.16.16
+- [ ] The label floor's band is wider than the probe's prose gives it
+  - **Issue**: `test/probes/overlay-anchor.mjs:52-54` gives the 8px floor's band
+    as "everything from 2563px to 3837px wide", and both ends are its own 7px
+    sampling step rather than the band's edges. Read off the live cascade in
+    Chromium, bisecting the width at each height the band covers: the first
+    unlettered width is 2561 at 160px tall, **2560** at 161px, 2956 at 170px and
+    3742 at 197px, with none at 198px - and from each of those onsets every
+    wider viewport up to 3840px is unlettered too, so 3837 is where the sweep
+    stops rather than where the band does. 2560x161 is outside the stated range
+    and leaves both controls with no letter on them: `--ctl` solves to 29.5938px
+    there, which puts `(var(--ctl) - 4px) / 3.2` at 7.998px, under
+    `LABEL_FLOOR_PX`. The heights are right - 160px to 197px, walked integer by
+    integer by the tight half of the axis - and the counts the probe prints are
+    of its own sweep and unaffected.
+  - **Goal**: give the band as the probe's sampled extent rather than as the
+    band's own, or state the onset width as a function of height the way the
+    cascade has it - `--ctl` falls under 29.6px once `2 * vw` passes
+    `playpx - vh - 8px - 59.2px`, which is why the onset climbs from 2560px at
+    161px tall to 3742px at 197px. Either reads; what the file should not say is
+    that nothing narrower than 2563px goes unlettered.
+  - From: UI/UX Override - the readings a browser took at 0.16.16
+
 ## Quick Wins
 
 Small, self-contained changes that build on state and rendering the engine
