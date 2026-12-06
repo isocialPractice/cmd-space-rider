@@ -93,6 +93,42 @@ its origin survives archiving into `## Complete`.
     that nothing narrower than 2563px goes unlettered.
   - From: UI/UX Override - the readings a browser took at 0.16.16
 
+### Code Review Override - the banner field two sentences call fixed
+
+#### Found Issues
+
+- [ ] The banner field is called fixed where both builds take the wider of two
+  - **Issue**: `test/hud-row.test.mjs:19-33` sends the next reader to the right
+    quantity and then describes it wrongly. It says to do the counter-against-
+    banner arithmetic "against BANNER_FIELD, not against a banner's text: the
+    field is a fixed 20 cells centred", and closes that "'widen the banner' is
+    no longer the figure to watch; raising BANNER_FIELD is." `drawBanner` takes
+    `max(BANNER_FIELD, text.length)` in both builds - `src/render.ts:765` and
+    `index.html:3510` - so a banner whose own string outgrows 20 opens the field
+    exactly as raising the constant does, and the two are one lever rather than
+    one live and one retired. `drawBanner`'s own docstring has it right at
+    `src/render.ts:755-759` and `index.html:3503-3506`: the span "is widened to
+    the text only if a banner ever outgrows the field - at which point the text
+    is what has to fit, not the field". So the renderer and the case that
+    reasons about the renderer disagree, in the sentence the case is built on.
+    Nothing fails today, and that is why it reads as settled: the widest banner
+    this row carries is `>> ASTEROID FIELD <<` at exactly 20, and
+    `>> WARP LEVEL <n> <<` reaches 20 at a three-digit level and 21 at four,
+    which opens the field at column 19 on the 60-column floor against a counter
+    ending at column 9. What is wrong is the instruction. A reader who widens a
+    banner toward the 42 the same paragraph works through - the field that
+    "eats the `8` of `COMBO x8`" - is told by this file that widening a banner
+    is not the figure to watch, and the case at lines 124-180 walks the current
+    strings only, so nothing would catch it.
+  - **Goal**: give the field as `max(BANNER_FIELD, text.length)` and name both
+    ways it opens - the constant, and a banner's own string past 20 - so the 42
+    the paragraph already carries through reads as a field however it is
+    reached. The arithmetic below it is unaffected and stays: the field is 20
+    for every banner the row carries today, which is what makes the 10-column
+    gap at the 60-column floor the right figure. The two builds' own docstrings
+    are the wording to follow rather than a second thing to keep in step.
+  - From: Code Review Override - the banner field two sentences call fixed
+
 ## Quick Wins
 
 Small, self-contained changes that build on state and rendering the engine

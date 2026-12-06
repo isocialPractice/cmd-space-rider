@@ -1,6 +1,6 @@
 # Changelog
 
-> 30 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 31 earlier entries in `CHANGELOG-2026.md`, newest first.
 
 ## [Unreleased]
 
@@ -38,6 +38,59 @@
   1.5708s against 2.0944s and "a rate of 4.0000", which is the pair of figures
   the corrected note quotes. All 998 cases stay green, and no version is
   applied for either - both changes are comments.
+
+### Notes
+
+- A review turn. `## Current` was empty and carried no pause marker, and the
+  only level 3 header under it is
+  `### Create and Deploy GitHub Pages Override`, which is excluded from the
+  override set by its exact text - so **Active TODO Items** case 1 routed the
+  turn, nothing was built, no version was applied, and the manifest stays at
+  `1.0.0-alpha.0.16.16`. The suite was run against the source as this call left
+  it: 998 of 998 passing, nothing skipped - the UI/UX review's own case, one per
+  build, takes the tree this turn commits to 1,000. The two probes that take no
+  flags were
+  flown - `overlay-anchor` reporting 0 of 682,500 viewports misplacing a
+  control once the controls are bounded by the band against 158,235 when they
+  are not, 0 of 1,365,000 labels sheared once the label is solved out of
+  `--ctl` against 21,540 at a fixed 13px, and 3,581 viewports (0.52%) going
+  unlettered at the page's own 8px floor; and `glyph-tuning` printing its five
+  unrebuildable readings with the method beside each. The refill ran and moved
+  nothing, which is the rule being followed rather than an exception to it: the
+  skip list is an override run, a Resolve turn, a review turn whose override is
+  wholly paused, and a paused `## Current` or override header, and *"those are
+  the whole skip list, and an empty queue is in none of them"* - so section 5
+  ran, and found that the one pending roadmap item left in the file says in its
+  own text that flipping the Pages source can take the site down and that it
+  wants a decision rather than a run. The folder's worked-items ceiling is 2,
+  from the front matter of `.claude/constants.md`, and the shortfall is of
+  roadmap items rather than of the number.
+- **Nothing was waiting from an earlier run.** `.claude/agent-note.md` does not
+  exist - 11-27-26 answered both of its checks and deleted it - and
+  `notes.mjs --stale` named nothing, which is the ordinary answer where the tool
+  sets no age limit. `.claude/user-note.md` holds its title and no content, so
+  there was no note to work, and the one rule in `.claude/constants.md` that is
+  a turn's to read is **Version suffix**, which named the `alpha` the version
+  already carries and changed nothing, there being no version to apply.
+- **The two review requests are written for a tree whose prose moved and whose
+  code did not.** Outside `CHANGELOG.md` and `TODO.md`, `0.16.10` to here is
+  2,369 insertions against 25 deletions, and all of the shipped behaviour in it
+  is one new constant, one expression rewritten to draw what it already drew,
+  and four inks moved off the quiet colour. So the code review is pointed at
+  three files that landed whole in one commit each and that no later release has
+  been back to - `test/hud-row.test.mjs`, `test/browser-engine.test.mjs` and
+  `test/changelog-roll.test.mjs` - and then at the 1,117 lines of
+  `test/palette-contrast.test.mjs`, which a commit has touched in every release
+  since it arrived and which no single pass has read whole. The UI/UX request is
+  pointed at the four inks as paint rather than as a `C` index, the hierarchy
+  three of them gave up by all becoming `WHITE`, the pause label now pulsing
+  between two full-brightness inks of different hue, and the two-tier thickness
+  cue the renderer's own comment leaves to "eyes on a screen rather than a
+  figure".
+- The changelog roll moved the `0.8.3-alpha` section, dated 2026-10-06 and the
+  oldest this file still carried, out to `CHANGELOG-2026.md`, taking the pointer
+  under the title from 30 earlier entries to 31. That is the retention window at
+  work and not an edit.
 
 ## [1.0.0-alpha.0.16.16] - 2026-12-04
 
@@ -5105,68 +5158,3 @@
   tracer check as well. A fifth band drawn with a glyph the ramp already holds
   is the case still open, since it leaves the distinct set alone. `WALL_CHARS`
   is left exactly as it was, in both copies.
-
-## [0.8.3-alpha] - 2026-10-06
-
-### Fixed
-
-- "Of the 28 glyph-and-size pairs the walls are drawn from, 24 ink wider than
-  their cell and four ink exactly it" counted pairs the walls are not drawn
-  from. `drawTunnel` picks its wall glyph from four characters, and `fitGrid`
-  settles on eleven font sizes between `FONT_SIZE` and `MIN_FONT_SIZE`, which is
-  44 glyph-and-size pairs. 28 is those four glyphs against the seven distinct
-  cell widths the eleven sizes produce: `ceil(1229/2048 * size)` runs 10, 10, 9,
-  8, 8, 7, 7, 6, 5, 5, 4, so four of the sizes share a cell with a larger one
-  and the reading merged them.
-
-  Grouping by cell is the wrong grouping for this question, because ink width
-  follows the advance and the cell is the ceiling of it. Two sizes sharing a
-  cell can differ by most of a pixel of advance - fonts 8 and 7 share a 5px cell
-  off 4.801px and 4.201px - so a reading taken at one of them says nothing about
-  the other, and sixteen of the 44 pairs went unmeasured rather than covered.
-
-  Re-taking the ink widths needs a rasterizer, which this repository has so far
-  declined, so the count is removed from both places that published it rather
-  than corrected: the comment above `glyphInset` in `index.html` and the
-  0.8.2-alpha entry below. What those two keep is the part the conclusion
-  actually rests on, which was read at every size and not at every cell: all
-  four wall glyphs end their ink box on the same whole pixel at a given size,
-  at or past the right edge of the cell they are laid out on, 0.299px to
-  1.200px past it once the inset is counted, so two adjacent cells overlap and
-  what the inset moves is where the soft edge of that overlap falls. The
-  overlap claim is unchanged and so is `glyphInset`. The unrebuilt figure joins
-  the browser-only half of the `## Measurement` item in `TODO.md`, beside the
-  junction levels and the left bearing.
-
-- The narrowed workload `test/probes.test.mjs` runs each probe on was described
-  as "one grid, one build and one placement" in four places - `NARROWED`'s own
-  doc comment, `CHEATSHEET.md`, `docs/cheatsheet.html` and
-  `docs/development.html` - and a placement is not what `count` narrows in every
-  probe. It is the placement walk in `column`, `frame-rate` and
-  `seen-versus-kill`; `free-flight` reads the same flag as frames, so `count: 1`
-  flies one frame there, and a single frame fires nothing, so that probe's
-  flight rows come back with no volleys and no kills. What actually reaches the
-  harness for it is the rate walk at `FREE_RATE_FRAMES` and the dark walk,
-  neither of which `count` or `passes` narrows - `--grid` and `--build` do,
-  cutting both from six build-and-grid pairs to one. The coverage was never in
-  doubt; the sentence was wrong for a quarter of the probes it covered, in two
-  published pages.
-
-  The four now name the workload by its flags - one grid, one build, and the
-  smallest `--count` and `--passes` the rig takes - and say what `count` narrows
-  per probe rather than claiming a unit three of the four happen to share.
-
-### Added
-
-- An assertion that `NARROWED` carries a value for every property `FLAG_ARG`
-  maps, beside the check that `FLAG_ARG` matches the rig's `parseArgs`.
-  `narrowedArgs` resolves a probe's flags through `FLAG_ARG` into `NARROWED`,
-  and the two checks already in the file pinned the links either side of that
-  one: the table against `parseArgs`, and the table against each `run()`.
-  Nothing pinned `NARROWED` itself. A flag added to all three - the shape this
-  rig has grown twice - would have handed its probe `undefined`, which a probe
-  reads as the flag not having been passed and answers with its own default, the
-  full walk, with every assertion still passing and the workload quietly no
-  longer narrow. `free-flight` is where that costs most: its `passes` default is
-  every seed in `FREE_SEEDS`. Checked by adding a fourth entry to `FLAG_ARG`
-  without one in `NARROWED`, which fails the new assertion. 539 tests pass.
