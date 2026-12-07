@@ -56,6 +56,71 @@ its origin survives archiving into `## Complete`.
     scrollbar belongs in the arithmetic, since the rule that introduces it sits
     two lines below.
   - From: UI/UX Override - the dropdown cap's recorded figures
+- [ ] The probe's corrected band sentence calls a rectangle half of it is lettered "every viewport"
+  - **Issue**: `test/probes/overlay-anchor.mjs:59-61` now gives the 8px floor's
+    band as "every viewport from 2557px to 3840px wide by 160px to 197px tall,
+    25,058 of them". Those widths and heights are the band's bounding box rather
+    than its membership, and the two figures on one line disagree by a factor of
+    two: the rectangle holds 1,284 widths by 38 heights, which is 48,792
+    viewports, against the 25,058 the sentence counts. Walked integer by integer
+    through the repository's own `test/page-style.mjs` and `fitGrid`, the onset
+    at 168px tall is 2956px - so 2600x168 sits well inside the stated rectangle
+    with both controls lettered. Every figure in the paragraph is right: all six
+    onsets, the 25,058, the 2557px narrowest at 167px tall and nothing
+    unlettered at 198px were each rebuilt through that resolver and agree
+    exactly, and the paragraph below does spell the staircase out. It is the
+    sentence above it, which is the one a reader quotes, that describes a band
+    the walk did not find - the same shape of defect the completed item
+    corrected on the other axis.
+  - **Goal**: give the two ranges as the band's extent rather than as the band -
+    that it spans 2557px to 3840px wide by 160px to 197px tall and holds 25,058
+    viewports, the onset being a staircase in height - which is what the item's
+    own **Goal** asked for when it said to state the band as its extent rather
+    than as its own. The copy of the sentence in `CHANGELOG.md` was corrected in
+    place by the code review, since a release note is never queued; the probe's
+    is the one left.
+  - From: UI/UX Override - the dropdown cap's recorded figures
+- [ ] The feature list still tells a player the pause label pulses
+  - **Issue**: the **Pause** entry in `docs/features.html` says that once an
+    in-flight flash or shake has finished, "the pulsing overlay label is all that
+    still moves". The same list uses "pulsing" for the tunnel walls a few entries
+    above, and those do pulse - `drawTunnel` fades them along
+    `TUNNEL_PULSE_RATE` - so the two read as one kind of movement.
+    `drawPauseOverlay` instead crosses a threshold between `BRIGHT_YELLOW` and
+    `BRIGHT_WHITE`, which this version measured at 1.047:1 of contrast rung to
+    rung against the 2.442:1 of the pair it replaced, and both builds' comments
+    now close the paragraph with "What the hold does not buy is one thing
+    breathing; do not write that back". This is the last place in the repository
+    that tells a reader the label pulses, and the only one a player reads. The
+    completed item scoped itself to `drawPauseOverlay` in both builds, which is
+    why nothing reached it.
+  - **Goal**: say what the label does rather than that it pulses - that it is
+    the only thing still moving, and that it changes colour on its own clock -
+    keeping the entry's own voice, which describes what a player sees rather
+    than what the renderer does. No figure belongs in a feature list; the
+    measurement lives in the two comments and the CHANGELOG.
+  - From: UI/UX Override - the dropdown cap's recorded figures
+- [ ] The contrast case keeps the word its own new docstring was written to retire
+  - **Issue**: `test/palette-contrast.test.mjs` gained a docstring this version
+    at lines 568-578 recording that the local was renamed from `pulse` to
+    `phase` "because the label steps between two inks rather than fading along
+    the sine", and one assertion message in the same file moved from "every
+    pulse" to "every period". Five other places in the file still call the same
+    label's alternation a pulse: the file header at lines 27-28 ("the pause
+    overlay's label outranks its own hint on both rungs of its pulse"), the
+    YELLOW note at line 479 ("for 37.5% of every pulse"), the case's own
+    docstring at lines 595 and 600, and the test name at line 620 - "the pause
+    overlay's label outranks its hint on both rungs of the pulse" - which the
+    suite prints on every run. Nothing fails, which is why it reads as settled:
+    the file says two things about one label a few lines apart, and the louder
+    of the two is the name in the test output.
+  - **Goal**: bring those five into step with the docstring that explains the
+    rename, the test name included. Leave every other `pulse` in the file
+    exactly as it is: the repository keeps the word for other sine-derived
+    thresholds on purpose - `drawTunnel`'s own local, read by the ramp case at
+    lines 197-218, and the four prompt pulses at lines 808-818 - so this is the
+    pause label's five references and not a rename across the file.
+  - From: UI/UX Override - the dropdown cap's recorded figures
 
 ## Quick Wins
 

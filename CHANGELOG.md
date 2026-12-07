@@ -1,8 +1,62 @@
 # Changelog
 
-> 31 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 32 earlier entries in `CHANGELOG-2026.md`, newest first.
 
-## [Unreleased]
+## [1.0.0-alpha.0.16.17] - 2026-12-07
+
+### Added
+
+- **A height cap on the wide layout's dropdown panel.** `.sub` is
+  `position: absolute` under a `position: fixed` bar, so an entry past the
+  bottom of the window is one nothing can scroll to - the same defect the last
+  group's right-edge anchor was written for, on the other axis. The Development
+  panel reached eleven entries this version, and each entry is a 42px box with
+  `--s2` between: the panel draws 552px and wants 624px of window - itself, the
+  60px bar it hangs under, and the `--s3` the cap keeps back - against the
+  breakpoint which guarantees a width and says nothing about a height. It now
+  takes `max-height: calc(100vh - var(--bar) - var(--s3))` with
+  `overflow-y: auto`, which is the idiom the narrow layout's own `.menu`
+  already uses, and the narrow `.sub` releases it so a short window does not
+  nest one scroller inside another. Horizontal overflow is held by the entries
+  instead and the rule records why: no cap can hang a panel inward except for
+  the last group, the Development group's panel starts 701.37px along a row the
+  breakpoint guarantees to 951px, and 249px of room is 26 characters at the
+  8.2px advance this font draws 14px at - which is the figure the new entries
+  were trimmed against, the longest of them 22.
+- **Eight entries in the nav's Development dropdown**, on all ten pages: the
+  new `Measurement Rig` section, and the seven subsections of the Tests
+  overview a reader arriving at `#tests` lands on top of. The dropdown was
+  three anchors for a 13,133px page, which is what made it the page's only
+  index and a poor one.
+
+### Changed
+
+- **`docs/development.html` is 18 headings rather than 4.** The page was one
+  `h1` and three `h2` with no `h3` or `h4` anywhere in 39,902 bytes, while
+  `DESIGN_LANGUAGE.md` has had both on its type scale at 20px/700 and 16px/700
+  since the scale was written - so the two levels the page needed were already
+  defined and already styled, and the page simply did not use them. The Tests
+  section's opening paragraph was 966 words and 5,292 characters in one `<p>`,
+  which at the page's own `max-width: 80ch` over a 26.4px line box is a
+  750 x 1794.6px box: 68 lines, 1.99 viewport-heights at 1400x900 and 4.25 at
+  390x844, and 13.7% of the page's whole scroll height, with 18 sentences
+  averaging 53.7 words and nothing in it to stop at. It is now seven `h3`
+  sections, one per subject, and the six other paragraphs over 300 words - 590,
+  440, 346, 358, 330 and 302 - are split the same way under eleven more
+  headings, one of them the `h2` the probe rig's half of the page had never
+  had. No paragraph on the page now runs over 300 words; the longest is 290,
+  under `Probes`, which held no paragraph over the threshold and is untouched.
+  **Not one word of prose moved**: the page's `<main>` text with the new
+  heading text dropped out is byte-identical to what it was.
+- **`drawPauseOverlay`'s `pulse` is `phase`, in both builds.** The line it
+  feeds is a threshold rather than a fade, so the local named the appearance
+  and not the quantity, and that name was the most prominent of the places the
+  next reader was told an alternation is a pulse.
+- **`pauseRows()` in `test/palette-contrast.test.mjs` finds the label's
+  threshold by shape rather than by name.** The rename above broke that reader
+  while the two inks it walks had not moved at all, which is the one kind of
+  change the case has nothing to say about: the pair is the subject, so the
+  regex now takes any identifier in that position.
 
 ### Fixed
 
@@ -38,6 +92,103 @@
   1.5708s against 2.0944s and "a rate of 4.0000", which is the pair of figures
   the corrected note quotes. All 998 cases stay green, and no version is
   applied for either - both changes are comments.
+- **The wall thickness count was one row short at its near end, in three
+  places.** `src/render.ts`, `index.html` and the case in `test/warp.test.mjs`
+  all said of a browser pass over 150 frames at 1400x900 that "every row from 3
+  to 32 drew 1 cell per side and every row from 33 to 46 drew 2". 1400x900 is a
+  140x50 grid, where `gameBottom` is 48 and the last row of the play area is 47:
+  the second tier is rows 33 to **47**, fifteen rows rather than fourteen, and
+  row 47 draws 2 cells per side like the fourteen above it. The rest of the
+  claim holds - rows 3 to 32 drew 1, and no row drew 3. All three now give the
+  range as 33 to 47 and name the grid the count belongs to, so the next reader
+  can tell which window it was taken in without rebuilding it. The case 0.16.16
+  promoted pins both ranges at that grid, which is why only the prose was wrong.
+- **The banner field was called fixed where both builds take the wider of
+  two.** `test/hud-row.test.mjs` sent the reader to the right quantity and
+  described it wrongly: it said to do the counter-against-banner arithmetic
+  "against BANNER_FIELD, not against a banner's text: the field is a fixed 20
+  cells centred", and closed that "'widen the banner' is no longer the figure to
+  watch; raising BANNER_FIELD is". `drawBanner` takes
+  `max(BANNER_FIELD, text.length)` in both builds, so a banner whose own string
+  outgrows 20 opens the field exactly as raising the constant does - and
+  `drawBanner`'s own docstring had it right all along, the span being "widened
+  to the text only if a banner ever outgrows the field". Nothing failed, because
+  the widest banner this row carries is `>> ASTEROID FIELD <<` at exactly 20 and
+  the cases walk the current strings only; what was wrong was the instruction,
+  which would have told a reader widening a banner toward the 42 the same
+  paragraph works through that widening a banner is not the figure to watch. The
+  file now gives the field as both levers - the constant, and a string past 20,
+  with `>> WARP LEVEL <n> <<` at 20 for a three-digit level and 21 for four,
+  opening the field at column 19 - and says what the cases actually cover.
+- **The 8px label floor's band was given as the probe's sampling step rather
+  than as the band.** `test/probes/overlay-anchor.mjs` said the band was
+  "everything from 2563px to 3837px wide", and both ends are its own 7px coarse
+  axis: 2563 is the first multiple of the step to fall inside the band and 3837
+  the widest sample the axis takes at all, three pixels short of 3840. Walked
+  integer by integer against the page's own cascade, the band spans **2557px to
+  3840px** wide by 160px to 197px tall and holds 25,058 viewports - not every
+  viewport in that rectangle, since the onset is a staircase in height - and
+  2560x161 - outside the stated range - leaves both controls with no letter on
+  them, `--ctl` solving to 29.595px and the label to 7.998px. The onset is a
+  function of height rather than a wall, because `--ctl` is a `min()` over
+  `--playpx` and `--playpx` is quantized by the row the fitter lands on: it
+  walks inward a few pixels as the window grows taller and jumps outward at each
+  new row - 2561px at 160px tall, 2557px at 167px, 2956px at 168px, 3353px at
+  176px, 3746px at 189px, 3742px at 197px - and at 198px tall nothing goes
+  unlettered at any width. The comment now says which half of the printed band
+  is the band's own (the heights, the tight axis being exhaustive there) and
+  which is the axis's (the widths), and the 183 samples it lands on the band
+  with are stated as that.
+- **The pause label's pulse was an alternation, and both builds said
+  otherwise.** `drawPauseOverlay` draws the label on
+  `phase > 0.3 ? C.BRIGHT_YELLOW : C.BRIGHT_WHITE`, which is a threshold and not
+  a fade, so the label switches outright between two inks every 2.0944s - 63.1%
+  of each period on `BRIGHT_YELLOW` and 36.9% on `BRIGHT_WHITE`. Measured off
+  painted frames at 1400x900 with the overlay up, the swing between the two
+  rungs is 1.070x of luminance over the label's cells: 1.047:1 rung to rung,
+  stroke contrast 19.69:1 to 21.00:1, a factor of 1.067, against a mean dE76 of
+  56.27 over the pixels carrying ink. The `BRIGHT_YELLOW` and `YELLOW` pair this
+  replaced in 0.16.12 swung 8.713x of luminance, 2.442:1 rung to rung and 4.911x
+  of stroke contrast, at a comparable dE76 of 60.45 - so the colour step did not
+  move and the brightness amplitude fell by a factor of 8.1, and brightness is
+  what read as breathing. **Accepted rather than repaired**, which is what both
+  comments now say: a dim rung darker rather than a different hue is `YELLOW`
+  again at 4.01:1 against a hint at 9.04:1, so the ordering 0.16.12 was made for
+  would hold only if the hint came down to between 3:1 and 4.01:1, and nothing
+  in the palette sits in that window - `GRAY` is 2.82:1, under the floor, and is
+  where the hint came from. The route is a new ink or a re-ink of index 7, which
+  is three sites' ink, derived in both schemes and against
+  `MIN_INK_SEPARATION`, to buy back a cue on a box that is only up while the
+  game is stopped: a question for a person at a screen rather than a figure.
+  Nothing drawn moved, the hierarchy holds on both rungs in both schemes - in
+  dark 19.69:1 and 21.00:1 against 9.04:1, 2.18x and 2.32x - and
+  `test/browser-engine.test.mjs` keeps its 2x-to-3x hold ratio with the
+  "breathing rather than reporting" justification replaced by what the hold
+  actually buys, which is the one cue separating the label from the banner that
+  shares its pair.
+- **`subListOf` in `test/docs-site.test.mjs` named the wrong group.** The helper
+  the new dropdown case reads a group's entry count through took its label from
+  the first `<a>` in the whole group, and a group's own list is inside the group
+  - so the four linked groups answered with their own names while Reference,
+  which opens with a `<button>` because it has no page of its own, answered
+  `Project Structure`: the first entry of its list, and a group the nav does not
+  have. Nothing failed, because the case names only the deepest group and that is
+  Development at eleven entries; what it would have mis-named is the failure
+  message a twelfth entry under any other group produces. The label is now read
+  out of the head alone - the part before `<ul class="sub">` - off either tag a
+  group's own control can be, and all four groups answer with their own name.
+- **The window that cap needs is 624px, which is not what this entry first
+  said.** 552px of panel plus the 60px bar leaves out the `--s3` that
+  `max-height: calc(100vh - var(--bar) - var(--s3))` keeps back, and a chromium
+  sweep found the panel unclipped from 624px of window up and scrolling at 622px
+  and below. `test/docs-site.test.mjs` counts the same 624px out of the sheet's
+  own tokens, so the suite had the figure this entry contradicted. The comment
+  beside the rule in `docs/assets/style.css` still says 612px and is queued in
+  `TODO.md`; the entry above no longer does.
+- **Two comment paragraphs the pause-label change rewrote left a word stranded
+  on a line of its own**: `the swing` in `src/render.ts` and `is a` in
+  `index.html`, in files that wrap their comments at 80 columns. Both paragraphs
+  are reflowed to that width, at the same line count and with no wording change.
 
 ### Notes
 
@@ -91,6 +242,39 @@
   oldest this file still carried, out to `CHANGELOG-2026.md`, taking the pointer
   under the title from 30 earlier entries to 31. That is the retention window at
   work and not an edit.
+- **This version drained `## [Unreleased]`.** The four notes above and the
+  comment-only fix at the head of `### Fixed` are 12-05-26's and 12-06-26's,
+  deferred because neither turn's diff carried a change that runs. This turn's
+  does - a local renamed in both renderers and a reader generalized in
+  `test/palette-contrast.test.mjs` - so the heading took the version those
+  entries ship under, and the new entries sit beneath the ones already there.
+  The queue is now empty, which is the only state it is meant to be in between
+  a turn that defers and a turn that cuts.
+- **An override run of five items, all of them findings.** Four came from the
+  UI/UX reading a browser took at 0.16.16 and one from the code review of the
+  same version. Four were figures and instructions that a measurement disagreed
+  with, and the fifth - the pause label - is a design verdict the measurement
+  overturned, taken the second way its own **Goal** offered because repairing it
+  needs an ink nobody has derived yet. The suite is 1,001 of 1,001 passing, and
+  the two probes that take no flags were flown: `overlay-anchor` printing the
+  same band figures the comment is now written against - 3,581 of 682,500
+  viewports (0.52%) unlettered at the 8px floor, `2563-3837px wide by
+  160-197px tall` - which is the reading that identified them as its own axis.
+- **Nothing in the queue is left and the roadmap holds nothing pending.**
+  Section 5 is skipped on an override run, so the regular queue was not touched;
+  it was already empty before the turn, and `## Polish`'s one item - the Pages
+  source decision, which the item's own text said wanted a decision rather than
+  a run - was decided and checked between runs and archives with this turn's
+  five. The folder's worked-items ceiling is 2, from the front matter of
+  `.claude/constants.md`, and it did not bind: an override's items are all one
+  turn's however many there are.
+- **One check carried over unanswered.** `.claude/agent-note.md` asks whether
+  this folder's turn says, outside its own log, what the refill did - and its
+  method asks for the day record of a turn dated 12-07-26 or later. This is that
+  turn, so the block it names was still being written while the check was being
+  made: step 3 of handling an agent note leaves such a section alone and spends
+  no attempt, which is what happened. `notes.mjs --stale` named nothing, the
+  ordinary answer where the tool sets no age limit.
 
 ## [1.0.0-alpha.0.16.16] - 2026-12-04
 
@@ -5053,108 +5237,3 @@
   five draws per star are in the same order they have always been in, which is
   what keeps a seeded starfield identical to the one the same seed drew before -
   `test/parity.test.mjs` compares the two builds' fields off one seed.
-
-## [0.8.4-alpha] - 2026-10-07
-
-### Fixed
-
-- The "three shade blocks" that reach a whole pixel left of the origin they are
-  drawn at are not the three shade blocks. Read off `actualBoundingBoxLeft` in
-  chromium at every size `fitGrid` can settle on, the light shade `░` reads
-  0.0000 at all eleven sizes while `▒`, `▓` and the full block `█` read 1.0000
-  at all eleven - so the set of three that reach left is `▒ ▓ █`, and the
-  sentence both named a glyph that does not qualify and left out the one outside
-  its category that does.
-
-  Corroborated off the grid rather than only off the font metrics: rendering
-  four inked cells with an empty cell either side inks the column left of the
-  run at font 13 and font 8 only, and there only for `▒`, `▓` and `█`, never for
-  `░` at any size - the same two-size limit the `glyphInset` doc comment already
-  records. That comment was the worst of the places this was written, because
-  the sentence after it cites "a run of the full block" as the case that bleeds,
-  contradicting the category its own paragraph opened with. Three of the five
-  places now name the glyphs rather than the category: the file comment above
-  `glyphInset`, `glyphInset`'s own doc comment, and the 0.8.2-alpha `Internal`
-  entry below. The other two - the 0.8.3-alpha entry above and the first
-  0.8.2-alpha entry below - carry no left-bearing sentence any more: the next
-  fix in this entry replaced it with the overhang, so there is nothing left in
-  either one to name a glyph in.
-
-  The two shipped 0.8.2-alpha entries are corrected in place rather than left as
-  the record of what was believed then, following the precedent 0.8.3-alpha set
-  when it removed the 28-pair count from one of them.
-
-- "One to two pixels right of the advance" held at neither end. Measured through
-  the page's own `measureCell` and `tuneText` at every size,
-  `actualBoundingBoxRight - advance` runs 1.3984, 0.9985, 0.5986, 1.1987,
-  0.7988, 1.3989, 0.9990, 0.5991, 1.1992, 0.7993 and 1.3994 for fonts 16 down to
-  6: a range of 0.5986px to 1.3994px, which reaches one pixel at five of the
-  eleven sizes and two at none of them. No other reading rescues it -
-  `right - cell` is 0 at six sizes and never 2, and the whole ink width past the
-  advance exceeds 2px at five.
-
-  The clause is replaced by the figure that is stable and that the conclusion
-  actually rests on: `actualBoundingBoxRight` is a whole number at every size
-  and never less than the cell, so all four wall glyphs end their ink box at or
-  past the right edge of the cell they are laid out on, and once the inset is
-  counted that overhang runs 0.299px to 1.200px across all 44 glyph-and-size
-  pairs. Two adjacent cells overlap at every size, which is what the sentence
-  was for. `glyphInset` is unchanged and was never wrong.
-
-  The figure had gone into a third place the item that found it did not name -
-  the 0.8.2-alpha entry, where it read "at every size", more emphatic than the
-  0.8.3-alpha copy. All three carry the replacement, and the "at every size" the
-  other two never had is dropped. Both readings are recorded in the comment as
-  chromium measurements that need a rasterizer, and the overhang joins the
-  `## Measurement` item in `TODO.md` as a sixth set of figures the repository
-  cannot rebuild, beside the junction levels and the left bearing.
-
-- The assertion added in 0.8.3-alpha to stop `NARROWED` widening the probe walk
-  checked for `undefined` while the probes it guards read with `??`. The file
-  imports `node:assert/strict`, where `notEqual` is `notStrictEqual`, so `null`
-  satisfied it - and `count ?? FREE_FRAMES` and `passes ?? FREE_SEEDS.length`
-  treat `null` exactly as absent. Writing `passes: null`, the natural way to
-  spell "nothing narrows this one yet", passed both of the new assertions and
-  silently restored the full walk at every seed in `FREE_SEEDS`, which is the
-  outcome the assertion exists to prevent. The key-set `deepEqual` above it does
-  not help: the key is present. The guard is now
-  `assert.ok(NARROWED[prop] != null)`, which covers both nullish values in one
-  check, with a line in the comment saying it is nullish because `??` is.
-
-- Reflowing the probe paragraph in the 0.8.2-alpha entry left "report; and the
-  `column`" on a line of its own, 26 characters in a file that wraps at 80. That
-  paragraph and the two others this entry rewords are reflowed to the file's
-  width, with no wording change.
-
-### Added
-
-- Nothing in the suite pinned the four glyphs every wall figure is counted from.
-  The figures in the `glyphInset` comment are all built on the walls being drawn
-  from four characters - 44 glyph-and-size pairs is four by eleven, and the left
-  bearing and the overhang are both stated per glyph - but `drawTunnel` picks
-  that character from a four-branch depth ramp and nothing asserted the ramp has
-  four branches. Two copies of a `WALL_CHARS` set name the characters, in
-  `test/warp.test.mjs` and in `test/engagement.mjs`, and both are deliberately
-  wider than the ramp, carrying the two ring ends as well. One of them is read
-  as an assertion rather than as a filter - `a tracer never eats the wall it is
-  clipped against` in `test/pulse-cannon.test.mjs` requires every wall-span cell
-  to hold a member of it - so a ramp glyph from outside that set does fail the
-  suite, and always did. What nothing pinned is the set being exactly the four:
-  substitute one ramp glyph for another, or drop a band, and every assertion
-  passes while four figures in a published comment become wrong with nothing
-  saying so.
-
-  One assertion now drives a quiet tunnel at 80x24 - tall enough that `t`
-  crosses all four of the ramp's bands - and collects the distinct glyphs
-  standing on the wall columns, which are located from `tunnelSpan` and walked
-  outward through the thickness rather than matched against a list of
-  characters. Collecting by position is the whole point: a list of characters
-  handed to a check in advance settles in advance what it can notice. The set
-  has to be exactly `░ ▒ ▓ █`, and every band has to have been reached. It runs
-  in both builds, since `drawTunnel` is shared. Checked against both mutations -
-  a fifth band drawn with a glyph the ramp has never held, and the dark shade
-  band substituted with the medium one - and each fails in both builds; the
-  substitution is the one only this assertion catches, the other failing the
-  tracer check as well. A fifth band drawn with a glyph the ramp already holds
-  is the case still open, since it leaves the distinct set alone. `WALL_CHARS`
-  is left exactly as it was, in both copies.
