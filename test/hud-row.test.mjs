@@ -18,19 +18,31 @@
 //
 // The counter against a banner is the same kind of pairing and the margin
 // between them is arithmetic rather than a check. Do that arithmetic against
-// BANNER_FIELD, not against a banner's text: the field is a fixed 20 cells
-// centred, so it opens at column 20 on the 60-column floor, and the counter
-// tops out at COMBO x8, eight columns wide ending at column 9 - which leaves
-// the counter 10 columns of gap. The field is the same 20 for `[ NEW BEST ]` at
-// twelve characters as for `>> ASTEROID FIELD <<` at twenty, so every banner
-// this row carries reaches the same column however short its own string is.
+// the span `drawBanner` clears, which is `max(BANNER_FIELD, text.length)` in
+// both builds - `src/render.ts` and `index.html` - and not against a banner's
+// own text alone. The field is a floor of 20 cells centred, so it opens at
+// column 20 on the 60-column floor, and the counter tops out at COMBO x8, eight
+// columns wide ending at column 9 - which leaves the counter 10 columns of gap.
+// Being a floor is what makes that gap the same for `[ NEW BEST ]` at twelve
+// characters as for `>> ASTEROID FIELD <<` at twenty: a banner shorter than the
+// field still reaches the field's own column.
 //
-// So "widen the banner" is no longer the figure to watch; raising BANNER_FIELD
-// is. A field of 42 opens at column 9 on the 60-column floor and eats the `8`
-// of `COMBO x8`, and checking the widest banner's text against column 10 would
-// not have predicted that. Raising COMBO_MAX still closes the gap from the
-// other side. Both ends are walked here rather than left to hold by
-// coincidence.
+// So the field opens two ways and the figure to watch is whichever of them
+// moves. Raising BANNER_FIELD is one: a field of 42 opens at column 9 on the
+// 60-column floor and eats the `8` of `COMBO x8`. A banner's own string growing
+// past 20 is the other, and reaches the same columns by the same arithmetic -
+// `>> WARP LEVEL <n> <<` is 20 at a three-digit level and 21 at four, which
+// opens the field at column 19. `drawBanner`'s own docstring is the wording to
+// follow: the span "is widened to the text only if a banner ever outgrows the
+// field - at which point the text is what has to fit, not the field". Raising
+// COMBO_MAX closes the gap from the other side again.
+//
+// What the cases below walk is every width from 60 to 120 against chains of 2,
+// 12 and 99, with the strings this row carries today - the widest of them
+// `>> ASTEROID FIELD <<` at exactly 20, and the warp banner at a one- and a
+// two-digit level. Neither lever is moved in a case, because moving one is a
+// change to the renderer rather than a state a run can reach, which is why the
+// arithmetic for both is written out here instead.
 //
 // The row above is here too, and for a reason of the same shape. `drawTunnel`
 // in both builds quotes a count off the shield bar's own row - how many of the

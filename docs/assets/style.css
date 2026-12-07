@@ -190,6 +190,24 @@ body {
   display: none; position: absolute; top: 100%; left: 0; min-width: 200px;
   background: var(--surface); border: 1px solid var(--rule);
   list-style: none; padding: var(--s1);
+  /* The panel is as tall as its entries, and `.nav` is fixed, so an entry past
+     the bottom of the window is one nothing can scroll to - the same defect the
+     last group's anchor rule below was written for, on the other axis. The
+     Development panel reached eleven entries in 0.16.17 when the development
+     page gained its subsection anchors: each entry is a 42px box with --s2
+     between, so the panel draws 552px and wants 612px of window under a 60px
+     bar. The narrow layout's own menu caps itself this way already; this is the
+     wide layout's half of it, --s3 short of the bottom so the edge of the panel
+     reads as an edge.
+
+     Horizontal overflow is not capped here and is held by the entries instead,
+     because a panel wide enough to pass the right edge of the row has nowhere
+     to scroll to either and no rule can hang it inward except for the last
+     group. The Development group's panel starts 701.37px along the row, which
+     the breakpoint guarantees to 951px, so its entries have 249px of room -
+     26 characters at the 8.2px advance this font draws 14px at, which is where
+     the eight new entries were trimmed to and why the longest of them is 22. */
+  max-height: calc(100vh - var(--bar) - var(--s3)); overflow-y: auto;
 }
 .has-sub > button[aria-expanded="true"] + .sub { display: block; }
 
@@ -340,7 +358,13 @@ footer a { color: var(--link); }
      control. The caret goes with the behaviour it described, and the three
      caret-only buttons go entirely: there is nothing left for them to toggle.
      The group's children stack rather than sitting on one line. */
-  .sub { position: static; display: block; border: 0; border-left: 2px solid var(--rule); margin-left: var(--s3); }
+  /* The cap the wide `.sub` takes is released here: the list is in flow inside
+     `.menu`, which already caps and scrolls itself, so a second cap would nest
+     one scroller inside another on a short window. */
+  .sub {
+    position: static; display: block; border: 0; border-left: 2px solid var(--rule);
+    margin-left: var(--s3); max-height: none; overflow-y: visible;
+  }
   .has-sub { display: block; }
   .has-sub > .sub-toggle { display: none; }
   .has-sub > button { color: var(--muted); cursor: default; font-size: 14px; }

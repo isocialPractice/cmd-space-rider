@@ -49,13 +49,33 @@ import { pageStyle } from '../page-style.mjs';
  * 8x14, 8x15, 9x16, 9x17 and 10x18, so 7 is a cell width outright and divides
  * 8x14's height. What keeps the coarse half off a blind spot is the size of
  * what it is looking for: the readings below are bands hundreds of pixels
- * across rather than isolated viewports, and the 8px floor's band - everything
- * from 2563px to 3837px wide - is sampled 183 times by this axis.
+ * across rather than isolated viewports, and this axis lands inside the 8px
+ * floor's band 183 times, at every width from 2563px to 3837px.
+ *
+ * Those two figures are this axis and not the band, which is what the reading
+ * below prints them as: 2563 is the first multiple of the step to fall inside
+ * the band, and 3837 the widest sample the axis takes at all - it starts the
+ * coarse half at 701 and stops 3px short of 3840 - so neither is an edge of
+ * anything. Walked integer by integer against the page's own cascade instead,
+ * the band is every viewport from 2557px to 3840px wide by 160px to 197px
+ * tall, 25,058 of them, and its narrowest is 2557px wide at 167px tall.
+ *
+ * The onset is a function of height rather than a wall, because --ctl is a
+ * min() over --playpx and --playpx is quantized by the row the fitter lands on.
+ * --ctl falls under 29.6px, and the label with it under the 8px floor, once
+ * 2vw passes playpx - 1vh - 8px - 59.2px: so the onset walks a few pixels
+ * inward as the window grows taller and then jumps outward at each new row -
+ * 2561px at 160px tall, 2557px at 167px, 2956px at 168px, 3353px at 176px,
+ * 3746px at 189px, 3742px at 197px - and at 198px tall nothing goes unlettered
+ * at any width. What this file must not say is that nothing narrower than
+ * 2563px goes unlettered: 2560x161 does, with --ctl solving to 29.595px and
+ * the label to 7.998px, which leaves both controls with no letter on them.
  *
  * The tight half is exhaustive, so a band reaching down into a phone's range
  * is walked integer by integer instead. The floor's own heights, 160px to
  * 197px, sit entirely inside the tight height range and are stepped over by
- * nothing.
+ * nothing - which is why the height half of the printed band is the band's own
+ * while the width half is this axis's.
  */
 function axis(tightFrom, tightTo, coarseTo, step = 7) {
   const out = [];

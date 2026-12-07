@@ -561,23 +561,29 @@ test('every ink the renderer writes text in is held to its own contrast figure',
 
 /**
  * The pause overlay's label and its hint, read off the two calls that draw them:
- * the two inks the label's pulse picks between, and the one ink the hint is
- * written in.
+ * the two inks the label picks between, and the one ink the hint is written in.
  *
  * Read rather than restated, for the reason `tunnelBands` is. The figures below
  * are about a relationship between two drawing sites, so a re-ink at either site
  * is the thing this case exists to catch, and a restated ink would go on
  * reporting about a box the page no longer draws.
+ *
+ * The local the threshold reads is matched by shape rather than by name, which
+ * 0.16.17 is the reason for: it was `pulse` until that version renamed it
+ * `phase`, because the label steps between two inks rather than fading along the
+ * sine, and the rename broke this reader while the two inks it walks had not
+ * moved at all. The name is not the subject - the pair is - so a regex pinning
+ * it fails on the one kind of change this case has nothing to say about.
  */
 function pauseRows() {
   const code = pageCode();
   const label = code.match(
-    /putStringCenter\(boxY\+1,label,pulse>[\d.]+\?C\.([A-Z_]+):C\.([A-Z_]+),C\.BLACK\)/
+    /putStringCenter\(boxY\+1,label,[A-Za-z_$][\w$]*>[\d.]+\?C\.([A-Z_]+):C\.([A-Z_]+),C\.BLACK\)/
   );
   assert.ok(label,
     "drawPauseOverlay no longer writes its label as one putStringCenter picking between two "
-    + 'inks on the pulse, so the two rungs this case walks are not there to walk - the figures '
-    + 'want taking again against whatever shape replaced it');
+    + 'inks on a threshold, so the two rungs this case walks are not there to walk - the '
+    + 'figures want taking again against whatever shape replaced it');
   const hint = code.match(/putStringCenter\(boxY\+3,hint,C\.([A-Z_]+),C\.BLACK\)/);
   assert.ok(hint,
     'drawPauseOverlay no longer writes its hint as one putStringCenter in a named ink, so '
@@ -629,7 +635,7 @@ test("the pause overlay's label outranks its hint on both rungs of the pulse", (
       assert.ok(read >= floor,
         `${scheme}: the label's ${rung} rung reads ${read.toFixed(2)}:1 against the ${paper} `
         + `paper where its own hint in ${hint} reads ${floor.toFixed(2)}:1, so for the part of `
-        + 'every pulse that rung is up the hint is the louder of the two - the label is the '
+        + 'every period that rung is up the hint is the louder of the two - the label is the '
         + 'louder by design, and whichever ink moved, one of the two wants moving back');
     }
   }

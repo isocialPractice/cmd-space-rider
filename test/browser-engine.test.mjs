@@ -387,14 +387,21 @@ function meanHold(runs, v) {
  *
  * `drawPauseOverlay` takes `BRIGHT_WHITE` for the label's dim rung partly on
  * `[ NEW BEST ]` carrying the same pair, and its comment then argues from how
- * differently the two are driven: the label pulses on
+ * differently the two are driven: the label steps on
  * `sin(uiTime * 3) * 0.5 + 0.5 > 0.3` and the banner blinks on
  * `sin(uiTime * 10) > 0`, so the label's hold on the other ink is about two and
- * a half times the banner's and reads as breathing rather than as reporting.
- * Nothing asserted either rate, and the figures in that comment were hand
- * counted off a browser - one of them off a window too short to count, which is
- * how a blink that is symmetric by construction came to be written down as
- * 55.6% to 44.4%.
+ * a half times the banner's, and the hold length is the only cue that separates
+ * the two sites. Nothing asserted either rate, and the figures in that comment
+ * were hand counted off a browser - one of them off a window too short to count,
+ * which is how a blink that is symmetric by construction came to be written down
+ * as 55.6% to 44.4%.
+ *
+ * What the hold does not buy is the impression of one thing breathing, which is
+ * what that comment claimed for it until 0.16.17: the threshold swings 1.047:1
+ * of contrast between its two rungs against the 2.442:1 of the pair it replaced,
+ * so the label alternates between two inks rather than pulsing. The ratio below
+ * is the cue being asserted and not the reading of it; `drawPauseOverlay` carries
+ * the figures.
  *
  * Neither duty is a tuning choice to be rediscovered on a screen. Each is the
  * share its own sine has, and this counts them off painted buffers at the
@@ -472,7 +479,7 @@ test('the pause label and the NEW BEST banner carry one pair at two rates', () =
   const times = labelWhite / bannerWhite;
   assert.ok(times >= 2 && times <= 3,
     `the label is meant to hold its dim rung about two and a half times as long as the banner `
-    + `holds its own, which is what drawPauseOverlay reads as breathing rather than reporting; `
+    + `holds its own, which is the one cue separating the two sites that share this pair; `
     + `counted ${(labelWhite * FRAME).toFixed(3)}s against ${(bannerWhite * FRAME).toFixed(3)}s, `
     + `${times.toFixed(2)}x`);
 });

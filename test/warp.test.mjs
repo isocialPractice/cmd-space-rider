@@ -468,10 +468,13 @@ for (const build of BUILDS) {
     // `(row - gameTop) / gameH` over `row < gameBottom`, so it never reaches 1,
     // `floor(t * 3)` never reaches 3, and `max(1, ...)` folded 0 and 1 together -
     // 1 over the first two thirds and 2 over the last, one step at t = 2/3. A
-    // browser pass counted it over 150 frames at 1400x900: every row from 3 to 32
-    // drew 1 cell per side, every row from 33 to 46 drew 2, and no row anywhere
-    // drew 3. 0.16.12 wrote the expression as the two tiers it is, which draws
-    // the same cells, and this is what holds it there.
+    // browser pass counted it over 150 frames at 1400x900, which is a 140x50 grid
+    // - `gameBottom` is 48 there, so 47 is the last row of the play area: every
+    // row from 3 to 32 drew 1 cell per side, every row from 33 to 47 drew 2, and
+    // no row anywhere drew 3. 0.16.12 wrote the expression as the two tiers it
+    // is, which draws the same cells, and this is what holds it there. The case
+    // below pins those two ranges at the grid they are counted at; this one holds
+    // the rule they come from, at the 80x24 buffer every other case here uses.
     //
     // Pinned rather than repaired into three tiers. The three-tier form steps at
     // 1/3 and 2/3, neither of which is one of the glyph ramp's own boundaries at
@@ -530,17 +533,20 @@ for (const build of BUILDS) {
     // The row ranges the thickness comment quotes, pinned at the grid they are
     // quoted at. The case above holds the rule - 1 cell per side under t = 2/3
     // and 2 at or over it - at an 80x24 buffer, which is the rule's statement
-    // and not the count: three places say "every row from 3 to 32 drew 1 cell
-    // per side and every row from 33 to 46 drew 2" of a browser pass over 150
-    // frames at 1400x900, and that is a 140x50 grid, where `gameBottom` is 48
-    // and the last row of the play area is 47.
+    // and not the count: three places - `src/render.ts`, `index.html` and the
+    // case above - quote the row ranges of a browser pass over 150 frames at
+    // 1400x900, and that is a 140x50 grid, where `gameBottom` is 48 and the last
+    // row of the play area is 47.
     //
-    // So the ranges were a reading of a window nothing in the suite opened, and
-    // the figure is one row short on the near end: at 140x50 the second tier is
-    // rows 33 to 47, fifteen rows, and row 47 draws 2 cells per side like the
-    // fourteen above it. Pinned here rather than left to the prose, because a
-    // count quoted in three files and asserted in none is the state this
-    // repository has spent several versions walking back.
+    // Through 0.16.16 all three gave the second tier as rows 33 to 46, which was
+    // a reading of a window nothing in the suite opened and one row short at its
+    // near end: at 140x50 the second tier is rows 33 to 47, fifteen rows, and row
+    // 47 draws 2 cells per side like the fourteen above it. This case was what
+    // established that, and the three comments were corrected to 33 to 47 - and
+    // told which grid the ranges belong to - in the version after. Pinned here
+    // rather than left to the prose, because a count quoted in three files and
+    // asserted in none is the state this repository has spent several versions
+    // walking back.
     //
     // Counted the way the case above counts, outward from `tunnelSpan` over
     // WALL_CHARS, so a ring row's own column reads as the wall still being
@@ -583,8 +589,8 @@ for (const build of BUILDS) {
       + ` count that holds; it came back as ${JSON.stringify(span(1))}`);
     assert.deepEqual(span(2), [33, 47, 15],
       'the second tier should run rows 33 to 47, fifteen rows - `gameBottom` is 48 here, so 47'
-      + ' is the last row of the play area and draws 2 cells per side; the comments say 33 to 46,'
-      + ` and it came back as ${JSON.stringify(span(2))}`);
+      + ' is the last row of the play area and draws 2 cells per side, which is what the three'
+      + ` comments quoting this range say; it came back as ${JSON.stringify(span(2))}`);
   });
 
   test(`${build.name}: the corridor's apex is two cells on one ink, 60.8% of the pulse apart`, () => {
