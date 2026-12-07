@@ -50,12 +50,19 @@ function groupsOf(nav) {
  * The entries are the `<li>`s of the group's own `<ul class="sub">`, which is
  * everything after the control that reveals it, so the group's own entry is not
  * one of them.
+ *
+ * The label is read out of the head alone, which is the part before that list,
+ * and off either tag a group's own control can be: the four linked groups open
+ * with an `<a>`, and Reference - which has no page of its own - opens with a
+ * `<button>`. Read over the whole group instead and the first `<a>` found is
+ * the first entry of the list, so Reference reports as `Project Structure`,
+ * which is a group the nav does not have.
  */
 function subListOf(group) {
-  const label = group.match(/<a[^>]*>([^<]*)<\/a>/);
-  assert.ok(label, `a nav group carries no label: ${group.slice(0, 60)}`);
   const at = group.indexOf('<ul class="sub">');
-  assert.ok(at >= 0, `the ${label[1]} group carries no dropdown list`);
+  assert.ok(at >= 0, `a nav group carries no dropdown list: ${group.slice(0, 60)}`);
+  const label = group.slice(0, at).match(/<(?:a|button)\b[^>]*>([^<]*)</);
+  assert.ok(label, `a nav group carries no label: ${group.slice(0, 60)}`);
   return { label: label[1].trim(), entries: [...group.slice(at).matchAll(/<li>/g)].length };
 }
 

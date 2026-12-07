@@ -162,11 +162,12 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     // never reaches 1 and `floor(t * 3)` never reaches 3: `max(1, floor(t * 3))`
     // gave 0, 1 and 2 with the first two folded together, which is one step at
     // t = 2/3 and not two. Counted over 150 frames of the browser build at
-    // 1400x900, every row from 3 to 32 drew 1 cell per side and every row from
-    // 33 to 46 drew 2, with no row anywhere drawing 3. Written below as the two
-    // tiers it is, drawing exactly what it drew before - `2 / 3` rather than
-    // 0.667 because the fraction is where the old expression stepped and a
-    // rounded decimal moves the step by a row.
+    // 1400x900, which is a 140x50 grid - `gameBottom` is 48 there, so 47 is the
+    // last row of the play area - every row from 3 to 32 drew 1 cell per side
+    // and every row from 33 to 47 drew 2, with no row anywhere drawing 3.
+    // Written below as the two tiers it is, drawing exactly what it drew before
+    // - `2 / 3` rather than 0.667 because the fraction is where the old
+    // expression stepped and a rounded decimal moves the step by a row.
     //
     // Two tiers were kept rather than repaired into three. `1 + floor(t * 3)` is
     // the three-tier form and steps at 1/3 and 2/3, neither of which is one of
@@ -176,7 +177,8 @@ function drawTunnel(screen: ScreenBuffer, state: GameState, gameTop: number, gam
     // corridor at the mouth, which wants eyes on a screen rather than a figure.
     // Nothing here touches `tunnelSpan`, which is what the ship is held between;
     // this is the drawing outside it. test/warp.test.mjs pins the two tiers and
-    // the row the step lands on, in both builds.
+    // the row the step lands on, in both builds, and pins the row ranges above
+    // at the 140x50 grid they are counted at.
     const thickness = t < 2 / 3 ? 1 : 2;
 
     // Wall character and color based on depth
@@ -1113,24 +1115,30 @@ function drawPauseOverlay(screen: ScreenBuffer, state: GameState): void {
   screen.hLine(boxX + 1, boxY + 4, boxW - 2, '\u2500', C.BRIGHT_CYAN, C.BLACK);
   screen.put(boxX + boxW - 1, boxY + 4, '\u2518', C.BRIGHT_CYAN, C.BLACK);   // ┘
 
-  const pulse = sin(state.uiTime * 3) * 0.5 + 0.5;
-  // The label outranks its hint on both rungs of the pulse, which took a second
+  // The sine's own phase, 0 to 1. It is not the label's brightness and the label
+  // does not fade along it: the line at the foot of this comment is a threshold,
+  // so what the phase decides is which of two inks a frame carries. Named for
+  // that and not `pulse`, which is what it was called through 0.16.16 - the
+  // paragraph beginning "It is an alternation" below is why.
+  const phase = sin(state.uiTime * 3) * 0.5 + 0.5;
+  // The label outranks its hint on both of its rungs, which took a second
   // change after 0.16.11 moved the hint off GRAY. The pair was BRIGHT_YELLOW and
   // YELLOW, at 19.69:1 and 4.01:1 against the dark backdrop as the browser build
   // resolves them, against a hint that had just gone to WHITE at 9.04:1 - so for
-  // the dim half of every pulse the hint was the louder of the two, and on that
+  // the dim half of every period the hint was the louder of the two, and on that
   // build's screen it measured 2.18x the label's stroke contrast over 37.5% of
   // the cycle in unbroken spans of 0.77s. GRAY's 2.82:1 had been under YELLOW's
-  // dim rung, so the ordering held through the whole pulse until the hint moved.
+  // dim rung, so the ordering held across both rungs until the hint moved.
   //
   // So the dim rung moved, which was the cheaper of the two ends - YELLOW was the
   // only thing in the box under the hint. BRIGHT_WHITE at 21:1 takes it, which
-  // keeps a pulse rather than flattening the label to one ink. Yellow stays the
-  // label's colour for 63.1% of the cycle, since `pulse > 0.3` is the longer half.
+  // was taken at the time as keeping a pulse rather than flattening the label to
+  // one ink; measuring it found otherwise, below. Yellow stays the label's colour
+  // for 63.1% of the cycle, since `phase > 0.3` is the longer half.
   //
   // `[ NEW BEST ]` carries the same pair, and the rate is written beside it here
   // because the pair on its own sends the next reader to the wrong reading. That
-  // banner blinks on `sin(uiTime * 10) > 0` and this label pulses on the line
+  // banner blinks on `sin(uiTime * 10) > 0` and this label alternates on the line
   // above, and neither share is a count: each is the share its own sine has.
   // `sin(x) > 0` holds over exactly half of every period, so the banner is 50% to
   // 50% in unbroken spans of about 0.31s each, its two holds the same length by
@@ -1144,13 +1152,46 @@ function drawPauseOverlay(screen: ScreenBuffer, state: GameState): void {
   // test/browser-engine.test.mjs now counts both duties off painted buffers and
   // holds the ratio between 2x and 3x.
   //
-  // Taken as one label pulsing rather than as two states of something, and the
-  // rate stays: the box is the only thing moving on a stopped screen and it never
-  // changes its position or its text, so a hold that long reads as the label
-  // breathing and not as the label reporting. `sin(uiTime * 3)` is this
-  // function's own and nothing else reads it, so the rate was the free
-  // lever and was left alone on purpose - a faster pulse on a paused screen is a
-  // different kind of attention from a slow one.
+  // It is an alternation and not a pulse, which corrects what this comment said
+  // through 0.16.16. `phase > 0.3` is a threshold rather than a fade, so the
+  // label switches outright between two inks every 2.0944s - 63.1% of each
+  // period on BRIGHT_YELLOW and 36.9% on BRIGHT_WHITE, which over that period is
+  // 1.32s and 0.77s, the sine's own shares beside the 1.34s and 0.75s counted
+  // off frames above. Measured off painted frames at 1400x900 with the overlay
+  // up, the swing between the two rungs is 1.070x of luminance over the label's
+  // own cells: 1.047:1 rung to rung, stroke contrast 19.69:1 to 21.00:1, a
+  // factor of 1.067, against a mean dE76 of 56.27 over the pixels carrying ink
+  // and 79.76 at the most. Driven through the same frames, the BRIGHT_YELLOW and
+  // YELLOW pair this replaced in 0.16.12 swung 8.713x of luminance, 2.442:1 rung
+  // to rung and 4.911x of stroke contrast, at a comparable dE76 of 60.45. So the
+  // colour step did not move and the brightness amplitude fell by a factor of
+  // 8.1 - and brightness is what read as breathing. What is on the screen now is
+  // two inks swapping places, and the hierarchy the change was made for does
+  // hold: the label outranks its hint on both rungs in both schemes - in dark,
+  // 19.69:1 and 21.00:1 of stroke contrast against the hint's 9.04:1, so 2.18x
+  // and 2.32x, with the overlay up. The 2.18x in the first paragraph of this
+  // comment is the same quantity the other way round and from before the change;
+  // these two are the label over the hint, and that one was the hint over the
+  // label.
+  //
+  // Accepted rather than repaired, and the rate stays. Repairing it means a dim
+  // rung darker rather than a different hue, which is YELLOW again at 4.01:1 -
+  // and the hint is WHITE at 9.04:1, so the ordering this box was rebuilt for in
+  // 0.16.12 then only holds if the hint itself comes down to between 3:1 and
+  // 4.01:1. Nothing in the palette sits in that window: GRAY is 2.82:1, under
+  // the floor, and is where the hint came from. So the route is a new ink or a
+  // re-ink of index 7, derived in both schemes and against MIN_INK_SEPARATION,
+  // to buy back a cue on a box that is only up while the game is stopped. That
+  // is a question for a person at a screen rather than a figure.
+  //
+  // What the rate buys is the hold, and the hold is real: the box is the only
+  // thing moving on a stopped screen and it never changes its position or its
+  // text, so 0.77s on the other ink reads as the label taking its time rather
+  // than as the label reporting. `sin(uiTime * 3)` is this function's own and
+  // nothing else reads it, so the rate was the free lever and was left alone on
+  // purpose - a faster alternation on a paused screen is a different kind of
+  // attention from a slow one. What the hold does not buy is one thing
+  // breathing; do not write that back.
   //
   // The browser build's own screen says the ordering is the stroke's alone on
   // paper: on that scheme the label out-reads its hint 17.43:1 and 12.97:1 to
@@ -1164,7 +1205,7 @@ function drawPauseOverlay(screen: ScreenBuffer, state: GameState): void {
   // name is the drawing, and the drawing is shared. Index 3 is now drawn nowhere
   // in either build. test/palette-contrast.test.mjs walks both rungs against the
   // hint, and that is the case this change was made to pass.
-  screen.putStringCenter(boxY + 1, label, pulse > 0.3 ? C.BRIGHT_YELLOW : C.BRIGHT_WHITE, C.BLACK);
+  screen.putStringCenter(boxY + 1, label, phase > 0.3 ? C.BRIGHT_YELLOW : C.BRIGHT_WHITE, C.BLACK);
   // WHITE for the same reason drawFooter's hint row is - it is the other place
   // the game tells a player which key to press, and GRAY put it at 2.82:1
   // against the backdrop dark. The figures are above the footer row; WHITE is

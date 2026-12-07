@@ -2939,11 +2939,12 @@ function drawTunnel(screen,state,gameTop,gameBottom){
     // like. t is (row-gameTop)/gameH over row < gameBottom, so it never reaches
     // 1 and floor(t*3) never reaches 3: max(1,floor(t*3)) gave 0, 1 and 2 with
     // the first two folded together, which is one step at t=2/3 and not two.
-    // Counted over 150 frames at 1400x900, every row from 3 to 32 drew 1 cell
-    // per side and every row from 33 to 46 drew 2, with no row anywhere drawing
-    // 3. Written below as the two tiers it is, drawing exactly what it drew
-    // before - 2/3 rather than 0.667 because the fraction is where the old
-    // expression stepped and a rounded decimal moves the step by a row.
+    // Counted over 150 frames at 1400x900, which is a 140x50 grid - gameBottom
+    // is 48 there, so 47 is the last row of the play area - every row from 3 to
+    // 32 drew 1 cell per side and every row from 33 to 47 drew 2, with no row
+    // anywhere drawing 3. Written below as the two tiers it is, drawing exactly
+    // what it drew before - 2/3 rather than 0.667 because the fraction is where
+    // the old expression stepped and a rounded decimal moves the step by a row.
     //
     // Two tiers were kept rather than repaired into three. 1+floor(t*3) is the
     // three-tier form and steps at 1/3 and 2/3, neither of which is one of the
@@ -2953,7 +2954,8 @@ function drawTunnel(screen,state,gameTop,gameBottom){
     // at the mouth, which wants eyes on a screen rather than a figure. Nothing
     // here touches tunnelSpan, which is what the ship is held between; this is
     // the drawing outside it. test/warp.test.mjs pins the two tiers and the row
-    // the step lands on.
+    // the step lands on, and pins the row ranges above at the 140x50 grid they
+    // are counted at.
     const thickness=t<2/3?1:2;
     let wallChar,wallColor;
     // TUNNEL_PULSE_RATE rather than a 3 written here: the 3 was written here and
@@ -3821,32 +3823,38 @@ function drawPauseOverlay(screen,state){
   screen.hLine(boxX+1,boxY+4,boxW-2,'\u2500',C.BRIGHT_CYAN,C.BLACK);
   screen.put(boxX+boxW-1,boxY+4,'\u2518',C.BRIGHT_CYAN,C.BLACK);
 
-  const pulse=sin(state.uiTime*3)*0.5+0.5;
-  // The label outranks its hint on both rungs of the pulse, which took a second
+  // The sine's own phase, 0 to 1. It is not the label's brightness and the label
+  // does not fade along it: the line at the foot of this comment is a threshold,
+  // so what the phase decides is which of two inks a frame carries. Named for
+  // that and not pulse, which is what it was called through 0.16.16 - the
+  // paragraph beginning "It is an alternation" below is why.
+  const phase=sin(state.uiTime*3)*0.5+0.5;
+  // The label outranks its hint on both of its rungs, which took a second
   // change after 0.16.11 moved the hint off GRAY. The pair was BRIGHT_YELLOW and
   // YELLOW, at 19.69:1 and 4.01:1 against the dark backdrop, against a hint that
-  // had just gone to WHITE at 9.04:1 - so for the dim half of every pulse the
+  // had just gone to WHITE at 9.04:1 - so for the dim half of every period the
   // hint was the louder of the two, 2.18x the label's stroke contrast and 2.54x
   // its light per cell. Counted off painted frames rather than taken from the
   // sine: 150 of 400 frames at 60.1fps, 37.5% of the cycle in unbroken spans of
   // 0.77s, against the sine's own 36.9%. GRAY's 2.82:1 had been under YELLOW's
-  // dim rung, so the ordering held through the whole pulse until the hint moved.
+  // dim rung, so the ordering held across both rungs until the hint moved.
   // Light mode inverted the same way and narrower: 8.40:1 against 8.93:1 in the
   // dim phase, with ink per cell dead level in both phases.
   //
   // So the dim rung moved, which was the cheaper of the two ends - YELLOW was
   // the only thing in the box under the hint. BRIGHT_WHITE at 21:1 dark and
-  // 16.98:1 light takes it, which keeps a pulse rather than flattening the label
-  // to one ink. Yellow stays the label's colour for 63.1% of the cycle, since
-  // pulse > 0.3 is the longer half. Both rungs now clear the hint in both
+  // 16.98:1 light takes it, which was taken at the time as keeping a pulse
+  // rather than flattening the label to one ink; measuring it found otherwise,
+  // below. Yellow stays the label's colour for 63.1% of the cycle, since
+  // phase > 0.3 is the longer half. Both rungs now clear the hint in both
   // schemes, and the box's BRIGHT_CYAN border still frames the pair rather than
   // being outshone - 16.52:1 dark and 11.51:1 light as composited, and the most
   // total ink of the three either way.
   //
   // [ NEW BEST ] carries the same pair, and the rate is written beside it here
   // because the pair on its own sends the next reader to the wrong reading. That
-  // banner runs sin(uiTime*10) > 0 in drawHUD and this label runs the pulse
-  // above, and neither share is a count: each is the share its own sine has.
+  // banner runs sin(uiTime*10) > 0 in drawHUD and this label alternates on the
+  // line above, and neither share is a count: each is the share its own sine has.
   // sin(x) > 0 holds over exactly half of every period, so the banner is 50%
   // yellow to 50% white in unbroken spans of about 0.31s each, and the two holds
   // are the same length by construction. The label's own share is the 63.1%
@@ -3870,27 +3878,66 @@ function drawPauseOverlay(screen,state){
   // 1400x900 with #crt up, as whole-cell means over the label's own lettered
   // cells, the step is dE76 19.2 in dark against 4.0 in light - both inks are
   // near-black on light paper, so the cell barely moves even where the glyph
-  // does. The verdict above holds in both schemes and holds more easily in light,
-  // since a weaker step is further from reading as two states, and nothing is
-  // under a floor either way: both rungs clear the hint in both schemes, which
-  // test/palette-contrast.test.mjs holds. Whether light wants a wider pair is a
-  // LIGHT_INK question for a person, and it is the same pair the per-cell reading
-  // below leaves alone for the same reason - 11 reaches a buffer from ten places
-  // in this file and 15 is the deepest ink the scheme has.
+  // does. Nothing is under a floor either way: both rungs clear the hint in both
+  // schemes, which test/palette-contrast.test.mjs holds. What those figures
+  // leave open is whether the step reads as one label changing or as two inks
+  // taking turns, and the paragraph beginning "It is an alternation" below is
+  // what measuring it from the brightness side found. Whether light wants a
+  // wider pair is a LIGHT_INK question for a person, and it is the same pair the
+  // per-cell reading below leaves alone for the same reason - 11 reaches a
+  // buffer from ten places in this file and 15 is the deepest ink the scheme
+  // has.
   //
   // [ NEW BEST ] crosses the same step as this label, measured the same way:
   // dE76 19.7 dark and 4.2 light over its own letters. So the hold length is the
   // only cue that separates the label from the banner, which is what the rate
   // above is written here to say.
   //
-  // Taken as one label pulsing rather than as two states of something, and the
-  // rate stays. The box is the only thing moving on a stopped screen and it never
-  // changes its position or its text, so a 0.75s hold on the other ink reads as
-  // the label breathing and not as the label reporting. sin(uiTime*3) is this
-  // function's own and nothing else reads it, so the rate was the free lever and
-  // was left alone on purpose: a faster pulse on a paused screen is a different
-  // kind of attention from a slow one, and a paused screen is the one asking for
-  // none.
+  // It is an alternation and not a pulse, which corrects what this comment said
+  // through 0.16.16. phase > 0.3 is a threshold rather than a fade, so the label
+  // switches outright between two inks every 2.0944s - 63.1% of each period on
+  // BRIGHT_YELLOW and 36.9% on BRIGHT_WHITE, which over that period is 1.32s and
+  // 0.77s, the sine's own shares beside the 1.34s and 0.75s counted off frames
+  // above. Measured off painted frames at 1400x900 with the overlay up, the
+  // swing between the two rungs is 1.070x of luminance over the label's own
+  // cells: 1.047:1 rung to rung, stroke contrast 19.69:1 to 21.00:1, a factor of
+  // 1.067, against a mean dE76 of 56.27 over the pixels carrying ink and 79.76 at
+  // the most. Driven through the same frames, the BRIGHT_YELLOW and YELLOW pair
+  // this replaced in 0.16.12 swung 8.713x of luminance, 2.442:1 rung to rung and
+  // 4.911x of stroke contrast, at a comparable dE76 of 60.45.
+  //
+  // So the colour step did not move and the brightness amplitude fell by a factor
+  // of 8.1 - and brightness is what read as breathing. That is the same reading
+  // the dE76 figures above take from the other side: 170 of rgb distance in dark
+  // is a wide step in hue between two inks that are both nearly as bright as the
+  // scheme goes. What is on the screen now is two inks swapping places, and the
+  // hierarchy the change was made for does hold: the label outranks its hint on
+  // both rungs in both schemes - in dark, 19.69:1 and 21.00:1 of stroke contrast
+  // against the hint's 9.04:1, so 2.18x and 2.32x, with the overlay up. The 2.18x
+  // in the first paragraph is the same quantity the other way round and from
+  // before the change; these two are the label over the hint, and that one was
+  // the hint over the label.
+  //
+  // Accepted rather than repaired, and the rate stays. Repairing it means a dim
+  // rung darker rather than a different hue, which is YELLOW again at 4.01:1 -
+  // and the hint is WHITE at 9.04:1, so the ordering this box was rebuilt for in
+  // 0.16.12 then only holds if the hint itself comes down to between 3:1 and
+  // 4.01:1. Nothing in the palette sits in that window: GRAY is 2.82:1, under the
+  // floor, and is where the hint came from. So the route is a new ink, or a
+  // re-ink of 7 at #4a4a52 which is three sites' ink, derived in both schemes and
+  // against MIN_INK_SEPARATION, to buy back a cue on a box that is only up while
+  // the game is stopped. That is a question for a person at a screen rather than
+  // a figure, and it is the same lever the paragraph on paper below reaches for
+  // and declines.
+  //
+  // What the rate buys is the hold, and the hold is real. The box is the only
+  // thing moving on a stopped screen and it never changes its position or its
+  // text, so a 0.75s hold on the other ink reads as the label taking its time
+  // rather than as the label reporting. sin(uiTime*3) is this function's own and
+  // nothing else reads it, so the rate was the free lever and was left alone on
+  // purpose: a faster alternation on a paused screen is a different kind of
+  // attention from a slow one, and a paused screen is the one asking for none.
+  // What the hold does not buy is one thing breathing; do not write that back.
   //
   // On paper the ordering is the stroke's alone, which is the half of this the
   // ratios above do not carry. Read at 1400x900 with #crt up, ink as the darkest
@@ -3917,7 +3964,7 @@ function drawPauseOverlay(screen,state){
   // what a value for it should be is a question for whatever next reaches for a
   // second yellow. test/palette-contrast.test.mjs walks both rungs against the
   // hint, in both schemes, and that is the case this change was made to pass.
-  screen.putStringCenter(boxY+1,label,pulse>0.3?C.BRIGHT_YELLOW:C.BRIGHT_WHITE,C.BLACK);
+  screen.putStringCenter(boxY+1,label,phase>0.3?C.BRIGHT_YELLOW:C.BRIGHT_WHITE,C.BLACK);
   // WHITE for the same reason drawFooter's hint row is - it is the other place
   // the game tells a player which key to press, and GRAY put it at 2.82:1
   // against the backdrop dark and 2.12:1 at the worst cell under #crt. The
