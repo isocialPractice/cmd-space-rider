@@ -45,6 +45,21 @@ function groupsOf(nav) {
 }
 
 /**
+ * A dropdown group's own label and the number of entries its list carries.
+ *
+ * The entries are the `<li>`s of the group's own `<ul class="sub">`, which is
+ * everything after the control that reveals it, so the group's own entry is not
+ * one of them.
+ */
+function subListOf(group) {
+  const label = group.match(/<a[^>]*>([^<]*)<\/a>/);
+  assert.ok(label, `a nav group carries no label: ${group.slice(0, 60)}`);
+  const at = group.indexOf('<ul class="sub">');
+  assert.ok(at >= 0, `the ${label[1]} group carries no dropdown list`);
+  return { label: label[1].trim(), entries: [...group.slice(at).matchAll(/<li>/g)].length };
+}
+
+/**
  * The menu's own entries, as their opening tags - what `.menu > li` selects.
  *
  * Depth-counted rather than matched flat. A dropdown's own entries are `<li>`s
@@ -1026,6 +1041,74 @@ test('docs: the last menu group anchors its dropdown to its own right edge', () 
       `${name} ends its menu with a plain entry, so the positional rule anchors no panel`
     );
   }
+});
+
+test('docs: the wide dropdown caps itself to the window, and the narrow one leaves that to the menu', () => {
+  // The other axis of the test above. `.nav` is fixed, so a panel taller than the
+  // window hangs its last entries below the bottom of it with nothing able to
+  // scroll to them, which is what the Reference panel did off the right edge. The
+  // Development panel is what reached that height: it carried three entries until
+  // 0.16.17 and carries eleven now, one for each subsection anchor the development
+  // page gained.
+  //
+  // Pinned the way the anchor test above is - the agreement between the rules, and
+  // the one figure they settle between them - rather than by drawing anything. The
+  // window the panel needs is counted out of the sheet's own tokens and the nav's
+  // own entry count, so a twelfth entry moves the figure here and fails this test
+  // rather than leaving the figure quoted beside the rule describing a panel the
+  // site no longer draws.
+  const wide = declIn('wide', '.sub');
+  const narrow = declIn('narrow', '.sub');
+
+  assert.ok(wide['max-height'], 'the wide panel caps its own height');
+  assert.equal(wide['overflow-y'], 'auto', 'and scrolls whatever the cap takes off it');
+
+  // The narrow layout releases both, because the list is in flow inside `.menu`
+  // and `.menu` caps and scrolls itself there. A cap kept here would nest one
+  // scroller inside another on a short window.
+  assert.equal(narrow['max-height'], 'none', 'the narrow layout releases the cap');
+  assert.equal(narrow['overflow-y'], 'visible', 'and the scrolling with it');
+  const narrowMenu = declIn('narrow', '.menu');
+  assert.ok(narrowMenu['max-height'], 'the narrow menu is the one that caps itself');
+  assert.equal(narrowMenu['overflow-y'], 'auto', 'and the one scroller the narrow layout has');
+
+  // The cap is the window less the bar the panel hangs under, less one --s3 so
+  // that the foot of the panel reads as an edge of its own rather than as the
+  // bottom of the window.
+  const bar = px('var(--bar)', 'wide --bar');
+  const s3 = px('var(--s3)', '--s3');
+  const cap = (height) => style.lengthPx(wide['max-height'], { ...VIEWPORT, h: height }, '.sub max-height');
+  assert.equal(cap(900), 900 - bar - s3, 'the cap is the window less the bar and one --s3');
+
+  // The panel's own height, off the group the markup gives the most entries:
+  // each entry a `.menu a` box with --s2 between them, inside the panel's own
+  // padding and border.
+  const deepest = PAGES.flatMap((name) => groupsOf(navOf(name)).map(subListOf))
+    .sort((a, b) => b.entries - a.entries)[0];
+  assert.equal(deepest.label, 'Development', 'the deepest dropdown is the Development group');
+  assert.equal(deepest.entries, 11, 'which carries eleven entries');
+
+  const entry = controlHeight('wide', '.menu a');
+  const between = px(declIn('wide', '.sub > li + li')['margin-top'], '.sub entry margin-top');
+  const panel = deepest.entries * entry + (deepest.entries - 1) * between + framing(wide, '.sub');
+  assert.equal(entry, 42, 'an entry draws a 42px box');
+  assert.equal(panel, 552, 'so eleven of them draw a 552px panel');
+
+  // The window that panel needs, which is the figure worth having checked: the
+  // cap is counted off the window, so the panel clears it only once the window
+  // holds the panel, the bar and the --s3 the cap keeps back. Read in chromium at
+  // 951px wide, the panel draws 552px and is unclipped from 624px of window up,
+  // scrolling at 622px and below.
+  const needs = panel + bar + s3;
+  assert.equal(needs, 624, 'the panel is unclipped from 624px of window up');
+  assert.ok(
+    cap(needs) >= panel,
+    `the cap gives ${cap(needs)}px at ${needs}px of window, which does not clear a ${panel}px panel`
+  );
+  assert.ok(
+    cap(needs - 2) < panel,
+    `the cap still gives ${cap(needs - 2)}px two pixels below that, so ${needs}px is not where it starts`
+  );
 });
 
 test('docs: the bar draws the height --bar declares, and the offsets clear it', () => {
