@@ -792,10 +792,17 @@ function declIn(layout, ...selectors) {
   return decl;
 }
 
-/** The padding and border a box adds around its own content, top and bottom. */
-function framing(decl, named) {
+/**
+ * The padding and border a box adds around its own content, on one axis.
+ *
+ * `block` is the pair a height is built out of and is what every caller wanted
+ * until 0.16.18, so it is the default; `inline` is the same sum across the row,
+ * which is what the dropdown's own width is spent on.
+ */
+function framing(decl, named, axis = 'block') {
+  const [from, to] = axis === 'block' ? ['top', 'bottom'] : ['left', 'right'];
   const pad = (which) => px(decl[`padding-${which}`] ?? side(decl.padding ?? '0', which), `${named} padding-${which}`);
-  return pad('top') + pad('bottom')
+  return pad(from) + pad(to)
     + px(borderWidth(decl.border ?? '0'), `${named} border width`) * 2;
 }
 
@@ -1116,6 +1123,63 @@ test('docs: the wide dropdown caps itself to the window, and the narrow one leav
     cap(needs - 2) < panel,
     `the cap still gives ${cap(needs - 2)}px two pixels below that, so ${needs}px is not where it starts`
   );
+});
+
+test('docs: no dropdown entry is written past the room its panel has', () => {
+  // The horizontal half of the cap above, and the half no rule holds. `.sub` caps
+  // its own height and scrolls off whatever the cap takes, but overflow across the
+  // row is left to the entries: a panel wide enough to pass the right edge of a
+  // `position: fixed` bar has nowhere to scroll to either, and no rule can hang
+  // one inward except the last group's. So the text of the entries is the only
+  // thing holding a panel inside the window, and until 0.16.18 nothing said so
+  // twice - the budget was a figure in a comment, and an entry written past it
+  // would have failed nothing.
+  //
+  // Three of the terms it rests on are browser readings, restated here rather
+  // than counted, which is why what this case asserts is the entries against the
+  // budget and not the budget against the sheet: the Development panel starts
+  // 701.37px along a row the breakpoint guarantees to 951px, leaving 249.63px of
+  // room; the font draws 8.203px per character at the 14px `.menu a` sets; and
+  // the panel takes a 15px scrollbar once the cap makes it scroll, read headed,
+  // headless drawing an overlay scrollbar that takes no width at all - which is
+  // why no reading before 0.16.18 charged for one. The two terms that are the
+  // sheet's own are counted, so a change to either moves the budget and fails
+  // here rather than leaving the comment beside `.sub` describing a panel the
+  // site no longer draws.
+  const ROOM = 249.63;
+  const ADVANCE = 8.203;
+  const SCROLLBAR = 15;
+
+  const entry = framing(declIn('wide', '.menu a'), '.menu a', 'inline');
+  const panel = framing(declIn('wide', '.sub'), '.sub', 'inline');
+  assert.equal(entry, 26, "an entry's own padding and border take 26px across the row");
+  assert.equal(panel, 10, "and the panel's own take 10px more");
+
+  const budget = Math.floor((ROOM - entry - panel - SCROLLBAR) / ADVANCE);
+  assert.equal(budget, 24, 'so an entry is written to 24 characters while the panel scrolls');
+
+  // Every group's entries rather than the deepest group's, because the cap is
+  // what introduces the scrollbar and any panel tall enough to meet it takes
+  // one. The room is Development's, which is the tightest a left-anchored panel
+  // has - the groups before it start further along and the last one hangs inward
+  // from the right edge by the rule above - so holding all of them to it is
+  // stricter than each needs and is what an entry moved between groups wants.
+  const written = PAGES.flatMap((name) => groupsOf(navOf(name)).flatMap((group) => {
+    const { label } = subListOf(group);
+    return [...group.slice(group.indexOf('<ul class="sub">')).matchAll(/<li><a [^>]*>([^<]*)</g)]
+      .map((found) => ({ group: label, text: found[1].trim() }));
+  }));
+  assert.ok(written.length, 'the nav carries no dropdown entries to measure');
+
+  const longest = written.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+  const over = longest.text.length * ADVANCE + entry + panel + SCROLLBAR - ROOM;
+  assert.ok(
+    longest.text.length <= budget,
+    `the ${longest.group} group's "${longest.text}" is ${longest.text.length} characters against `
+    + `a budget of ${budget}, so while that panel scrolls it draws ${over.toFixed(2)}px past the `
+    + 'right edge of a fixed bar nothing can scroll to'
+  );
+  assert.equal(longest.text.length, 22, 'and the longest one written is 22');
 });
 
 test('docs: the bar draws the height --bar declares, and the offsets clear it', () => {

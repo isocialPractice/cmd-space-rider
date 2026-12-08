@@ -57,8 +57,10 @@ import { pageStyle } from '../page-style.mjs';
  * the band, and 3837 the widest sample the axis takes at all - it starts the
  * coarse half at 701 and stops 3px short of 3840 - so neither is an edge of
  * anything. Walked integer by integer against the page's own cascade instead,
- * the band is every viewport from 2557px to 3840px wide by 160px to 197px
- * tall, 25,058 of them, and its narrowest is 2557px wide at 167px tall.
+ * the band spans 2557px to 3840px wide by 160px to 197px tall and holds 25,058
+ * viewports - not every viewport in that rectangle, which is 48,792 of them,
+ * since the onset is a staircase in height - and its narrowest is 2557px wide
+ * at 167px tall.
  *
  * The onset is a function of height rather than a wall, because --ctl is a
  * min() over --playpx and --playpx is quantized by the row the fitter lands on.

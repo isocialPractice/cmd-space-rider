@@ -195,18 +195,26 @@ body {
      last group's anchor rule below was written for, on the other axis. The
      Development panel reached eleven entries in 0.16.17 when the development
      page gained its subsection anchors: each entry is a 42px box with --s2
-     between, so the panel draws 552px and wants 612px of window under a 60px
-     bar. The narrow layout's own menu caps itself this way already; this is the
-     wide layout's half of it, --s3 short of the bottom so the edge of the panel
-     reads as an edge.
+     between, so the panel draws 552px and wants 624px of window: the 552, the
+     60px bar above it, and the --s3 the cap keeps back. The narrow layout's own
+     menu caps itself this way already; this is the wide layout's half of it,
+     --s3 short of the bottom so the edge of the panel reads as an edge.
 
      Horizontal overflow is not capped here and is held by the entries instead,
      because a panel wide enough to pass the right edge of the row has nowhere
      to scroll to either and no rule can hang it inward except for the last
      group. The Development group's panel starts 701.37px along the row, which
-     the breakpoint guarantees to 951px, so its entries have 249px of room -
-     26 characters at the 8.2px advance this font draws 14px at, which is where
-     the eight new entries were trimmed to and why the longest of them is 22. */
+     the breakpoint guarantees to 951px, so its entries have 249.63px of room.
+     Out of that comes 26px of the entry's own padding and border, 10px of the
+     panel's, and 15px for the scrollbar: the cap on the line below is what
+     makes the panel scroll, and a scrolling panel is 15px wider than the same
+     entries unscrolled - read headed, headless drawing an overlay scrollbar
+     that takes no width, which is why no earlier reading charged for it. The
+     198.63px left, over the 8.203px advance this font draws 14px at, is 24
+     characters, and that is the budget whether the panel scrolls or not. The
+     eight entries added in 0.16.17 came in well inside it: the longest is 22,
+     which draws the panel 231.47px while scrolling and leaves 18.16px of
+     clearance. */
   max-height: calc(100vh - var(--bar) - var(--s3)); overflow-y: auto;
 }
 .has-sub > button[aria-expanded="true"] + .sub { display: block; }

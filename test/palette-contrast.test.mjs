@@ -25,9 +25,9 @@
 // Three cases are not pinnings. Two of them are orderings, written as ramps for
 // the same reason a floor would be useless there: the depth ramp climbs far to
 // near over every arrangement of the pulse, and the pause overlay's label
-// outranks its own hint on both rungs of its pulse. Each reports which pair or
-// which rung collapsed, and a threshold either could have been written against
-// would have admitted the state it was written to reject.
+// outranks its own hint on both rungs of its alternation. Each reports which
+// pair or which rung collapsed, and a threshold either could have been written
+// against would have admitted the state it was written to reject.
 //
 // The third is the control legends, and it is the one place a floor is the right
 // shape. The claim there is not about a figure at all: it is that no row telling
@@ -476,7 +476,7 @@ function textInks() {
  *
  * **YELLOW has no row here, because nothing writes text in it.** It drew the
  * pause label's dim rung at 4.01:1 until 0.16.12, against a hint that had gone
- * to WHITE at 9.04:1 the version before - so for 37.5% of every pulse the hint
+ * to WHITE at 9.04:1 the version before - so for 37.5% of every period the hint
  * outshouted the label it belongs to. The rung moved to BRIGHT_WHITE, index 3 is
  * drawn nowhere in either build now, and its figure went with it rather than
  * being left standing for a drawing site that is gone. The set assertion below
@@ -592,12 +592,12 @@ function pauseRows() {
 }
 
 /**
- * The label outranks its hint on both rungs of the pulse, which is a ramp rather
- * than a floor.
+ * The label outranks its hint on both rungs of the alternation, which is a ramp
+ * rather than a floor.
  *
  * This is the half of 0.16.11 that was left inverted. Moving the hint off GRAY
  * at 2.82:1 to WHITE at 9.04:1 put it above the label's own dim rung - YELLOW at
- * 4.01:1 - so the label was the quieter of the two for the part of every pulse
+ * 4.01:1 - so the label was the quieter of the two for the part of every period
  * that `sin(uiTime * 3) * 0.5 + 0.5 > 0.3` is false over. A browser pass counted
  * that off painted frames rather than taking it from the sine: 150 of 400 frames
  * at 60.1fps, 37.5% of the cycle in unbroken spans of 0.77s, against the sine's
@@ -617,7 +617,7 @@ function pauseRows() {
  * ink of the three either way, but that is a reading of a drawn box and not a
  * ratio between two inks.
  */
-test("the pause overlay's label outranks its hint on both rungs of the pulse", () => {
+test("the pause overlay's label outranks its hint on both rungs of its alternation", () => {
   const { rungs, hint } = pauseRows();
 
   for (const scheme of ['dark', 'light']) {
