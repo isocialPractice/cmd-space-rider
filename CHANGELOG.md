@@ -1,6 +1,139 @@
 # Changelog
 
-> 32 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 33 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.18] - 2026-12-08
+
+### Added
+
+- **A case holding the dropdown's entries to the budget the comment states.**
+  0.16.17 pinned the cap on the vertical axis - the case there counts the
+  624px of window the panel needs out of the sheet's own tokens - and left the
+  horizontal axis to the comment alone, which is how the budget came to state
+  room the entries do not have once the panel scrolls. `docs: no dropdown
+  entry is written past the room its panel has` counts the 26px an entry's own
+  padding and border take and the 10px the panel's take, restates the three
+  terms that are browser readings rather than passing them off as counted -
+  the 249.63px of room, the 8.203px advance and the 15px scrollbar - and holds
+  every group's entries against what is left of the room. Verified to fail
+  both ways: a 25-character entry reports as drawing 6.44px past the right
+  edge of the bar, and dropping `.menu a` from `--s3` to `--s2` of side
+  padding reports the entry framing as 18px against 26px. Both perturbations
+  were restored byte for byte, `cmp` confirming. `framing()` takes the axis to
+  do it, defaulting to the block pair every earlier caller wanted. The suite
+  goes 1,001 to 1,002.
+
+### Fixed
+
+- **The dropdown cap's comment wanted 612px of window where a browser needs
+  624px.** The figure beside `.sub` in `docs/assets/style.css` was the panel
+  and the bar - 552px and 60px - and left out the `--s3` that the rule's own
+  `max-height: calc(100vh - var(--bar) - var(--s3))` keeps back. A sweep from
+  660px down to 560px in 2px steps puts the panel unclipped from 624px of
+  window up and scrolling at 622px and below. 0.16.17 corrected its own
+  release note and added the case in `test/docs-site.test.mjs` that counts
+  624px out of the sheet's own tokens; the stylesheet's copy is the one it
+  queued instead of editing, and the comment now gives all three terms - the
+  552, the 60px bar above it, and the `--s3` the cap keeps back.
+- **The same comment's 26-character entry budget left out the scrollbar the
+  cap introduces.** The budget is the room between the Development panel's
+  701.37px start and the right edge of the 951px window the breakpoint
+  guarantees - 249.63px - against which 26 characters at the font's 8.203px
+  advance draw the panel to within 0.35px of the edge. But the `max-height`
+  two lines below is what makes the panel scroll, and a scrolling panel is
+  15px wider for it: read headed, headless drawing an overlay scrollbar that
+  takes no width, which is why no earlier reading charged for one. At 951x600
+  a 26-character entry would run 14.65px past the right edge of a
+  `position: fixed` bar nothing can scroll to, which is the defect the
+  comment's own first paragraph was written to prevent. The budget is now 24
+  characters - what 249.63px leaves once the entry's own 26px of padding and
+  border, the panel's 10px, and the 15px scrollbar come out of it - and it
+  holds whether the panel scrolls or not. Nothing drawn moves: the longest of
+  the eleven entries is 22 characters, which draws the panel 231.47px while
+  scrolling and leaves 18.16px of clearance.
+- **The 8px label floor's band was named as the rectangle that bounds it.**
+  `test/probes/overlay-anchor.mjs` gave it as "every viewport from 2557px to
+  3840px wide by 160px to 197px tall, 25,058 of them", which is two counts of
+  one thing on one line: that rectangle is 1,284 widths by 38 heights, or
+  48,792 viewports, against the 25,058 the same sentence counts. 2600x168
+  sits inside the stated range with both controls lettered, the onset at 168px
+  tall being 2956px. The sentence now gives the two ranges as the band's
+  extent - it spans that rectangle and holds 25,058 of it, the onset being a
+  staircase in height - and names the 48,792 outright, so the two figures can
+  no longer be read as the same count. That is the wording 0.16.17 gave this
+  file's copy of the sentence and the form the item's own goal asked for.
+  Rebuilt integer by integer through `test/page-style.mjs` and `fitGrid`
+  again: 25,058 unlettered, extent 2557-3840px wide by 160-197px tall,
+  narrowest 2557px wide at 167px tall, and 2560x161 unlettered with `--ctl`
+  solving to 29.595px and the label to 7.998px - every other figure in the
+  paragraph unchanged.
+- **The feature list still told a player the pause label pulses.** The
+  **Pause** entry in `docs/features.html` was the only place a player reads
+  saying it, though not the last in the repository - nine sites across
+  `test/browser-engine.test.mjs`, `test/terminal-engine.test.mjs` and
+  `test/parity.test.mjs` still do, two of them test names, and this version's
+  review queued them. 0.16.17 scoped that correction to `drawPauseOverlay` in
+  both builds, and the same list uses "pulsing" fourteen entries above, for
+  tunnel walls that cross a threshold of their own between a dim ink and the
+  bright one above it - so what swings there is the brightness. The entry now
+  says what the label does - it is the only thing still moving, and it swaps
+  between yellow and white on a clock of its own. No figure, the list's own
+  voice being what a player sees rather than what the renderer draws.
+- **`test/palette-contrast.test.mjs` kept the word its own new docstring
+  retires.** 0.16.17 renamed the local from `pulse` to `phase`, wrote the
+  docstring recording why, and moved one assertion message to "every period" -
+  while five other places went on calling the pause label's alternation a
+  pulse: the file header, the YELLOW note's 37.5% share, the case's own
+  docstring twice, and the test name the suite prints on every run. All five
+  are in step now, "alternation" for the two rungs and "period" for a share of
+  the cycle. The file's other uses of the word stay as they are: `drawTunnel`'s
+  own local, read by the depth ramp case, and the four prompt pulses, which
+  cross the same `> 0.3` threshold this label does but between BRIGHT_GREEN and
+  GREEN - a bright ink against its own dim one, so what swings there is the
+  brightness this label's pair gave up, which is what the word is for here.
+
+### Notes
+
+- **An override run of five items, all of them findings.** Two came from the
+  UI/UX reading a browser took of 0.16.17 and three from the code review of
+  the same version, all under one `#### Found Issues` group. Every one was a
+  figure or a word in a comment that a measurement or another file disagreed
+  with; none was an error, and nothing drawn moved. The suite is 1,002 of
+  1,002 passing, nothing skipped, and `overlay-anchor` was flown again -
+  printing the 3,581 of 682,500 viewports (0.52%) unlettered at the page's own
+  8px floor over `2563-3837px wide by 160-197px tall`, which is the axis
+  reading the corrected sentence is now written to be distinguishable from.
+- **A patch, and the diff is thinner than a version usually wants.** Four of
+  the five items are prose - a stylesheet comment, a probe docstring, a
+  documentation page - and seven of the eight lines the fifth changed in
+  `test/palette-contrast.test.mjs` are comments too, so **a version needs a
+  change that runs** came close to deferring the lot to `## [Unreleased]`.
+  Two things in the diff do run: the test name, a string literal the suite
+  evaluates and prints on every run, and the case added above. Sized as a
+  patch on **Version Priority** - no behaviour, no feature, and the five items
+  carry an override header as their `From:` rather than a roadmap section
+  naming a size.
+- **The agent note's check passed and its section is gone.** It asked whether
+  this folder's turn says, outside its own log, what the refill did. The
+  12-07-26 day record carries
+  `verify: ok - refill-line: Refill: skipped - an override header stood under
+  "## Current" at the start of the turn`, and the file as that turn found it -
+  `TODO.md` at `ce7d88b` - did carry `### UI/UX Override - the dropdown cap's
+  recorded figures` under `## Current`, so the state the line names is the
+  state the queue was in. The item it answers lives in the automation tool's
+  own `TODO.md` and no run reaches that file, so nothing here was checked off.
+- **The refill was skipped, this being an override run.** The regular queue
+  was not touched and is empty, and `## Polish`'s Pages-source decision was
+  archived at 0.16.17, so the roadmap holds nothing pending either. The
+  folder's worked-items ceiling is 2, from the front matter of
+  `.claude/constants.md`, and it did not bind: an override's items are all one
+  turn's however many there are.
+- The one rule in `.claude/constants.md` that is a turn's to read is
+  **Version suffix**, which names the `alpha` this version carries and needed
+  nothing done. `.claude/user-note.md` holds its title and no content, and
+  `notes.mjs --stale` named nothing, the ordinary answer where the tool sets
+  no age limit. There is no `.user-feedback/` folder, so that feature is off
+  for this folder.
 
 ## [1.0.0-alpha.0.16.17] - 2026-12-07
 
@@ -5087,153 +5220,3 @@
   it, so nothing would have caught the figure drifting again. The figure is
   corrected in both builds and the assertion is tightened to the exact length,
   so the comment and the suite now hold each other up.
-
-## [0.9.0-alpha] - 2026-10-08
-
-### Added
-
-- **A leaderboard, and a three-character name for the runs that earn a row on
-  it.** A run that makes the top ten stops at a name entry screen on its way to
-  the game over screen: three slots two columns apart, up and down walking the
-  character under the cursor through `A-Z`, the digits and a space, left and
-  right moving between the slots, `Enter` filing the score. A bar sits under the
-  slot being edited, which is what makes a space spellable - a slot holding one
-  draws no glyph, and without the bar there is nothing to say the slot is there.
-
-  `Esc` files the score too, under whatever name is showing. The score was
-  earned before the screen came up, so backing out of the screen is a choice
-  about the name and not a reason to lose the row; the mode it leaves behind is
-  `dead`, which is what both shells already read as "go to the title screen", so
-  neither shell needed a line for it.
-
-  The table is drawn on the title screen in the band under the launch prompt, in
-  two columns, as many rows as there is room for. Under the prompt rather than
-  above it for two reasons that pull the same way: that band is the one part of
-  the screen that grows with the grid, since everything above it is placed off
-  the title art, and the prompt keeps the row it has always had, so a player
-  with no scores yet sees the screen exactly as it was. An empty table draws
-  nothing at all, not even the heading. Measured against the title screen's own
-  placement, the band is empty below 24 rows, holds the heading and one row of
-  two at 24, and holds all ten from 29 rows up.
-
-  Qualifying is making the table rather than beating the best score, which is
-  the stricter reading of the same idea and the one that cannot fill a table: a
-  run named only when it takes first place leaves the other nine rows with no
-  name to put on them. Every new best qualifies under the looser rule as well.
-  A score level with one already on the table ranks below it, because the table
-  is sorted stably after the entry is appended, so the run that set the figure
-  first keeps the row. A debug scenario never earns one, on the same rule that
-  already holds them back from the best score and from a powerup drop.
-
-  The browser build stores the table in `localStorage` beside the best score and
-  the CRT choice, behind the same guards. The stored value is JSON rather than a
-  number, so it has a second way to be unreadable and both land on an empty
-  table: storage that refuses the read, and a read that returns something that
-  is not a table. A row that is not an entry is dropped on its own rather than
-  condemning the nine good scores beside it, and a row with no name at all is
-  the one case repaired instead of dropped, since the score is the part worth
-  keeping. A score has to be a positive whole number once the table has made it
-  one, which is tested against that whole number rather than against the figure
-  in storage - a hand-edited `0.5` is a row scoring zero, and a zero row is the
-  one the rule exists to keep off the table. The terminal build keeps the table
-  for the session, which is what it already does with the best score.
-
-- **A replay ghost: the run you just flew, flying beside the one you are
-  flying.** Drawn as a hollow grey ship at the position yours held at the same
-  point of its own flight, which lines the two runs up by how long each had been
-  flying. Two rows rather than three, with the engines and their glow left off -
-  a glow pulsing off the world clock would be the one part of the ghost not read
-  from the recording - and drawn before the live ship, so the ship wins any cell
-  the two of them share. Fly past the moment the recorded run ended and the
-  ghost disappears, which is the screen saying you have outlasted it.
-
-  What is recorded is where the ship went rather than which keys were held, and
-  that is the one deliberate departure from how this was asked for. A key is
-  held for some number of frames, and how far it carries the ship depends on how
-  long those frames were, so replaying the keys on a run whose frames fall
-  differently flies a different path - which is the one thing the ghost exists
-  not to do. Sampling the position reproduces the path actually flown at any
-  frame rate, including a run recorded on a machine that was dropping frames and
-  replayed on one that is not; `test/parity.test.mjs` and
-  `test/replay-ghost.test.mjs` both pin that, the second by flying one recording
-  at five frame lengths from a sixtieth of a second to a tenth.
-
-  Ten samples a second, taken on the run's own clock rather than per frame, with
-  the timer carrying its overshoot so the samples do not drift later and later.
-  A recording stops at ten minutes of flying, because it is held in memory for
-  the session and nothing trims it. The recording is promoted to the ghost at
-  the end of a run rather than at the start of the next one, so the ghost is
-  always a run that was flown to its end: a flight backed out of to the title
-  screen stops recording wherever the player lost interest, and the run before
-  it is the better race. Normal runs only, both for recording and for drawing,
-  and a debug scenario leaves the last normal run's ghost untouched.
-
-- **Performance mode: a detail ladder a slow device walks down on its own.**
-  Every second of a run is measured, and the mean frame time of a window of
-  thirty decides. Past 41.7ms - 24 frames a second - the ladder steps down a
-  tier; inside 36.7ms, or 27.3 frames a second, it steps back up. The gap
-  between the two is hysteresis and it is there in both directions: set too near
-  each other, a device between them climbs and falls once a second with the
-  starfield visibly breathing, and set too near the target, the ordinary jitter
-  of a `setInterval` or an accumulator becomes a ceiling and a device that
-  recovered never climbs out of the tier one bad stretch cost it.
-
-  Three tiers, and the top one is the game exactly as it was: forty stars and
-  every particle a burst asks for. Below it the starfield goes to twenty-four
-  stars and then twelve, and a burst keeps 60% and then 30% of its debris, never
-  fewer than one particle - a kill that threw no debris reads as a shot that
-  missed, and the hit is paid for by then. Those two are what scale with nothing
-  else in the game: the starfield is a fixed population redrawn every frame
-  whatever is happening, and a burst's debris is the only thing in the tunnel
-  whose count the player never chose. Nothing a run is scored on moves, which
-  `test/performance-mode.test.mjs` pins field by field.
-
-  The starfield is trimmed and topped up rather than rebuilt, so a tier change
-  does not reshuffle the stars already on screen: the field is parallax
-  background, and the whole of it jumping is a more obvious event than the third
-  of it going out. The tier names itself in the footer status strip while it is
-  below the fullest one, in grey beside the cyan speed and the yellow mute flag,
-  and on the same room rule as the powerup badges and drawn after them - so a
-  narrow grid carrying two pickups drops the notice rather than a pickup. The
-  fullest tier draws nothing rather than a badge reading FULL, because a strip
-  that always carried one would be a permanent reminder of a mechanism that has
-  not done anything. The tier survives the run that measured it, since it is a
-  reading of the device rather than of the run, and is not stored: it is
-  re-measured a second into every session.
-
-  Three things are not measured, and each of them would otherwise argue for the
-  wrong move. A window is only counted during a live, unpaused run, because the
-  title screen and a paused run draw a fraction of what a run draws and a window
-  of them would read as headroom just as the player resumes into the load that
-  cost them the tier. A zero, a negative or a `NaN` is a clock the shell could
-  not read rather than a fast frame. And a sample longer than the whole window
-  is a loop that stopped rather than a slow frame - a backgrounded tab has its
-  frames withheld, a laptop sleeps - so it is dropped rather than averaged in,
-  which is what keeps the starfield from thinning out as a reward for coming
-  back to the tab. A device genuinely at two frames a second is still well
-  inside the window and still drops a tier, and so is a console whose writes
-  block for a quarter of a second at a time: that is under the cut-off, so it
-  is counted, which is what the cut-off being a whole window buys.
-
-  The real frame time is fed in by each shell rather than read by the engine,
-  because neither shell hands the engine that figure as it is: the terminal loop
-  caps `dt` so a stalled frame cannot throw the physics, and the browser loop
-  steps a fixed `dt` off an accumulator and so steps less often rather than
-  further when it cannot keep up. The browser shell therefore times the gap
-  between two stepped frames rather than between two calls of its own loop.
-
-### Changed
-
-- The engagement harness asks whether a run ended rather than which screen it
-  landed on. `test/engagement.mjs` read a finished flight off `mode === 'dead'`
-  at three places, and a run that makes the table now reaches the game over
-  screen through the name entry screen - so a flight whose score qualified would
-  have been read as still flying. Every verdict it returns is unchanged, since
-  nothing before this could end a run anywhere but `dead`, and the probes'
-  published figures are unaffected.
-
-- `initStars` builds the field one star at a time through a `makeStar` helper, in
-  both builds, so a tier change can top the field up without rebuilding it. The
-  five draws per star are in the same order they have always been in, which is
-  what keeps a seeded starfield identical to the one the same seed drew before -
-  `test/parity.test.mjs` compares the two builds' fields off one seed.
