@@ -677,7 +677,7 @@ test('both builds report the mute on the same menu screens, and drop it at the s
 test('both builds freeze the same cells while paused', () => {
   // The starfields are seeded from Math.random, so the two screens never match
   // cell for cell. What has to match is which cells move while paused: the
-  // PAUSED label pulses in both builds and nothing else may.
+  // PAUSED label alternates in both builds and nothing else may.
   const movedBy = (game, screen, renderGame) => {
     game.startGame();
     game.state.screenWidth = screen.width;
@@ -692,9 +692,9 @@ test('both builds freeze the same cells while paused', () => {
     };
 
     const before = read();
-    // Long enough to cross the label pulse trough. sin(uiTime*3) only drops
+    // Long enough to cross into the label's dim rung. sin(uiTime*3) only drops
     // under the colour threshold past ~1.2s, so a shorter sweep would find
-    // nothing moving and pass whether the label pulsed or not.
+    // nothing moving and pass whether the label alternated or not.
     for (let i = 0; i < 40; i++) game.update(FRAME, {}, {});
     return changedCells(before, read()).sort();
   };
@@ -705,7 +705,7 @@ test('both builds freeze the same cells while paused', () => {
   const browserMoved = movedBy(new browser.Game(), new browser.ScreenBuffer(W, H), browser.renderGame);
 
   assert.deepEqual(browserMoved, terminalMoved);
-  assert.ok(terminalMoved.length > 0, 'the PAUSED label should still be pulsing');
+  assert.ok(terminalMoved.length > 0, 'the PAUSED label should still be alternating');
 
   const labelRow = Math.floor(H / 2) - 1;
   for (const cell of terminalMoved) {

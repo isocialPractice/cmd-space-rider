@@ -236,16 +236,16 @@ test('a paused screen is a still image apart from the PAUSED label', () => {
   renderGame(screen, game.state);
   const after = screenCells(screen);
 
-  // The label pulse is the one thing meant to move, so it reads as paused
-  // rather than crashed. Everything else - tunnel walls, mine blink, orb bob,
-  // engine glow - freezes with the world.
+  // The label's alternation is the one thing meant to move, so it reads as
+  // paused rather than crashed. Everything else - tunnel walls, mine blink, orb
+  // bob, engine glow - freezes with the world.
   const moved = changedCells(before, after);
   const labelRow = Math.floor(screen.height / 2) - 1;
   const strays = moved.filter((cell) => Number(cell.split(',')[1]) !== labelRow);
   assert.deepEqual(strays, [], 'nothing outside the label row may animate while paused');
 });
 
-test('the PAUSED label still pulses across paused frames', () => {
+test('the PAUSED label still alternates across paused frames', () => {
   const game = new Game();
   const screen = stage(game);
 

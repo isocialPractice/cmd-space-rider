@@ -260,9 +260,9 @@ test('a paused screen is a still image apart from the PAUSED label', () => {
   engine.renderGame(screen, game.state);
   const after = screenCells(screen);
 
-  // The label pulse is the one thing meant to move, so it reads as paused
-  // rather than crashed. Everything else - tunnel walls, mine blink, orb bob,
-  // engine glow - freezes with the world.
+  // The label's alternation is the one thing meant to move, so it reads as
+  // paused rather than crashed. Everything else - tunnel walls, mine blink, orb
+  // bob, engine glow - freezes with the world.
   const moved = changedCells(before, after);
   const labelRow = Math.floor(screen.height / 2) - 1;
   const strays = moved.filter((cell) => Number(cell.split(',')[1]) !== labelRow);
@@ -334,7 +334,7 @@ test('the screens outside a run keep redrawing, not just ticking', () => {
   }
 });
 
-test('the PAUSED label still pulses across paused frames', () => {
+test('the PAUSED label still alternates across paused frames', () => {
   const engine = loadBrowserEngine(fakeStorage());
   const game = new engine.Game();
   const screen = stage(engine, game);
@@ -342,7 +342,7 @@ test('the PAUSED label still pulses across paused frames', () => {
   game.startGame();
   game.update(FRAME, {}, { P: true });
 
-  // Sweep a full pulse cycle and collect the label colours. sin(uiTime*3)
+  // Sweep a full period and collect the label colours. sin(uiTime*3)
   // crosses the 0.3 threshold within ~1s, so a second of frames is enough.
   const seen = new Set();
   for (let i = 0; i < 40; i++) {

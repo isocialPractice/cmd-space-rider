@@ -85,6 +85,42 @@ function menuEntriesOf(nav) {
 }
 
 /**
+ * Every entry of the menu in the order the row lays them out, each as the
+ * control that draws it: the tag the label sits in, the label, whether the entry
+ * carries a dropdown, and whether a caret button stands beside its label.
+ *
+ * Depth-counted for the reason `menuEntriesOf` is, and read off the head of each
+ * entry - everything before its own `<ul class="sub">` - so a group reports its
+ * own label rather than the first entry of its list.
+ */
+function menuRowOf(nav) {
+  const row = [];
+  let depth = 0;
+  let open = 0;
+  for (const found of nav.matchAll(/<(\/?)(ul|li)(?=[\s>])[^>]*>/g)) {
+    const closing = found[1] === '/';
+    if (found[2] === 'ul') {
+      depth += closing ? -1 : 1;
+    } else if (depth === 1 && !closing) {
+      open = found.index + found[0].length;
+    } else if (depth === 1) {
+      const li = nav.slice(open, found.index);
+      const at = li.indexOf('<ul class="sub">');
+      const head = at >= 0 ? li.slice(0, at) : li;
+      const control = head.match(/<(a|button)(?=[\s>])[^>]*>([^<]*)</);
+      assert.ok(control, `a menu entry carries no control: ${head.slice(0, 60)}`);
+      row.push({
+        tag: control[1],
+        label: control[2].trim(),
+        group: at >= 0,
+        caret: head.includes('class="sub-toggle"'),
+      });
+    }
+  }
+  return row;
+}
+
+/**
  * The element a dropdown list has to be preceded by before the wide layout will
  * reveal it, read off the stylesheet's own rule.
  *
@@ -807,6 +843,21 @@ function framing(decl, named, axis = 'block') {
 }
 
 /**
+ * The font size a declaration states, out of `font-size` or out of the `font`
+ * shorthand that carries it.
+ *
+ * Both forms are in this stylesheet on purpose - `.menu a` states the size on a
+ * line of its own and `.has-sub > button` carries it in a shorthand - so a
+ * reader of one and not the other answers for half the row.
+ */
+function fontSize(decl, named) {
+  const declared = decl['font-size']
+    ?? String(decl.font ?? '').match(/(?:^|\s)(\d*\.?\d+(?:px|r?em))(?=[/\s]|$)/)?.[1];
+  assert.ok(declared, `${named} states no font size of its own`);
+  return px(declared, `${named} font-size`);
+}
+
+/**
  * The line box a control states for itself.
  *
  * A control with no line box of its own inherits one from the body, in a unit
@@ -1135,18 +1186,24 @@ test('docs: no dropdown entry is written past the room its panel has', () => {
   // twice - the budget was a figure in a comment, and an entry written past it
   // would have failed nothing.
   //
-  // Three of the terms it rests on are browser readings, restated here rather
-  // than counted, which is why what this case asserts is the entries against the
-  // budget and not the budget against the sheet: the Development panel starts
-  // 701.37px along a row the breakpoint guarantees to 951px, leaving 249.63px of
-  // room; the font draws 8.203px per character at the 14px `.menu a` sets; and
-  // the panel takes a 15px scrollbar once the cap makes it scroll, read headed,
-  // headless drawing an overlay scrollbar that takes no width at all - which is
-  // why no reading before 0.16.18 charged for one. The two terms that are the
-  // sheet's own are counted, so a change to either moves the budget and fails
-  // here rather than leaving the comment beside `.sub` describing a panel the
-  // site no longer draws.
-  const ROOM = 249.63;
+  // The budget rests on four terms, and 0.16.18 restated three of them as browser
+  // readings. The largest was the one nothing counted: `ROOM = 249.63`, which is
+  // a property of neither the font nor the window. It is the 951px the breakpoint
+  // guarantees the row, less the 701.37px the Development panel starts at - and
+  // where that panel starts is the sum of the entries drawn before it. Rename a
+  // top-level entry longer, `Quickstart` to `Quick Start Guide` say, and the
+  // panel moves right, the room shrinks by the difference, and a restated room
+  // goes on passing against a row the site no longer draws. That is the same
+  // drift on the same line of the same comment this case was written to stop.
+  //
+  // So the row is counted: the bar's own padding and its --s4 gap, the brand's
+  // --s5 mark and the text beside it, the --s1 between the menu's entries, and
+  // each preceding entry's own box - a `.menu a`, with the caret button beside it
+  // where the entry is a group. Two readings stay restated, because neither can
+  // be counted from the repository: the 8.203px per character this font draws
+  // 14px at, and the 15px the scrollbar takes once the cap makes the panel
+  // scroll - read headed, headless drawing an overlay scrollbar that takes no
+  // width at all, which is why no reading before 0.16.18 charged for one.
   const ADVANCE = 8.203;
   const SCROLLBAR = 15;
 
@@ -1155,15 +1212,110 @@ test('docs: no dropdown entry is written past the room its panel has', () => {
   assert.equal(entry, 26, "an entry's own padding and border take 26px across the row");
   assert.equal(panel, 10, "and the panel's own take 10px more");
 
+  // The advance as a share of its own em, because the row is not all set at one
+  // size: the menu's entries carry the 14px `.menu a` states and the brand
+  // states nothing, so its text is drawn at the body's own size.
+  const perEm = ADVANCE / fontSize(declIn('wide', '.menu a'), '.menu a');
+  const textPx = (text, size) => text.length * size * perEm;
+  const nav = navOf(PAGES[0]);
+
+  // What the bar's gaps are spent between. `.nav-toggle` is display:none on this
+  // layout, so it draws no box and takes no gap with it - a fourth child of the
+  // bar, or that one coming back, moves the whole row and fails here.
+  const inBar = childTags(nav, '<div class="nav-bar">').map(classOf)
+    .filter((selector) => inFlow(declIn('wide', selector)));
+  assert.deepEqual(
+    inBar, ['.brand', '.menu'],
+    'the wide bar draws the brand and the menu, in that order, with one gap between them'
+  );
+
+  // The brand: its mark, its own gap, and the text beside it. The row is under
+  // the 1100px `.nav-bar` caps itself to, so `margin: 0 auto` adds nothing and
+  // the content starts at the bar's own padding.
+  const brand = declIn('wide', '.brand');
+  const named = nav.match(/<a class="brand"[\s\S]*?<span>([^<]*)<\/span>/);
+  assert.ok(named, 'the brand carries no text beside its mark');
+  const brandPx = px(declIn('wide', '.brand svg').width, '.brand svg width')
+    + px(brand.gap, '.brand gap')
+    + textPx(named[1].trim(), fontSize(declIn('wide', 'body'), 'body'));
+
+  // The two shapes an entry of the row takes. A plain entry is a `.menu a` box,
+  // and so is a group that is a page as well - with a caret button beside it
+  // inside `.has-sub`'s own gap. A group that is only a group is one button
+  // carrying both its label and the caret glyph, with the button's gap between
+  // them; Reference is the nav's one of those, and it is last on the row.
+  const caretAfter = declIn('wide', '.has-sub > button::after');
+  const glyphPx = textPx(
+    String(caretAfter.content).replace(/^"|"$/g, ''),
+    fontSize(caretAfter, '.has-sub > button::after')
+  );
+  const groupButton = declIn('wide', '.has-sub > button');
+  const caretPx = glyphPx
+    + framing(declIn('wide', '.has-sub > button', '.has-sub > .sub-toggle'), '.sub-toggle', 'inline');
+  const hasSubGap = px(declIn('wide', '.has-sub').gap ?? '0', '.has-sub gap');
+  const entryPx = (item) => {
+    const own = item.tag === 'a'
+      ? entry + textPx(item.label, fontSize(declIn('wide', '.menu a'), '.menu a'))
+      : framing(groupButton, '.has-sub > button', 'inline')
+        + px(groupButton.gap, '.has-sub > button gap')
+        + textPx(item.label, fontSize(groupButton, '.has-sub > button'))
+        + glyphPx;
+    return item.caret ? own + hasSubGap + caretPx : own;
+  };
+
+  // The tightest left-anchored panel, which is the room every entry is held to.
+  // A panel hangs rightward from its own group's left edge, so the last group to
+  // do so has the least room - and the last entry of the row is never it, that
+  // panel being hung from its own right edge by the rule above.
+  const row = menuRowOf(nav);
+  const anchored = row.slice(0, -1)
+    .map((item, index) => ({ ...item, index }))
+    .filter((item) => item.group);
+  assert.ok(anchored.length, 'the nav carries no left-anchored dropdown to measure');
+  const tightest = anchored[anchored.length - 1];
+  assert.equal(
+    tightest.label, 'Development',
+    'the tightest left-anchored panel is the Development group'
+  );
+  assert.equal(
+    px(declIn('wide', '.sub').left, '.sub left'), 0,
+    'a panel starts at its own entry\'s left edge, which is what the walk below counts to'
+  );
+
+  const menuGap = px(declIn('wide', '.menu').gap, '.menu gap');
+  const bar = declIn('wide', '.nav-bar');
+  const start = px(side(bar.padding, 'left'), '.nav-bar padding-left')
+    + brandPx + px(bar.gap, '.nav-bar gap')
+    + row.slice(0, tightest.index).reduce((sum, item) => sum + entryPx(item) + menuGap, 0);
+  assert.equal(
+    Number(start.toFixed(2)), 701.37,
+    `the ${tightest.label} panel starts ${start.toFixed(2)}px along the row, not the 701.37px `
+    + 'the comment beside .sub records'
+  );
+
+  // The row the breakpoint guarantees, which is one pixel above the narrow
+  // layout's own bound. The breakpoint test below holds the two halves of that
+  // boundary together, so this reads the bound the sheet names rather than
+  // naming a width of its own.
+  const bounds = [...new Set(style.rules.flatMap((rule) => rule.at.flatMap((prelude) =>
+    [...prelude.matchAll(/\(\s*max-width:\s*(\d+)px\s*\)/g)].map((found) => Number(found[1])))))];
+  assert.equal(bounds.length, 1, `the sheet names ${bounds.length} narrow bounds, not one`);
+  const ROOM = bounds[0] + 1 - start;
+  assert.equal(
+    Number(ROOM.toFixed(2)), 249.63,
+    `the panel has ${ROOM.toFixed(2)}px of room, not the 249.63px the comment records`
+  );
+
   const budget = Math.floor((ROOM - entry - panel - SCROLLBAR) / ADVANCE);
   assert.equal(budget, 24, 'so an entry is written to 24 characters while the panel scrolls');
 
   // Every group's entries rather than the deepest group's, because the cap is
   // what introduces the scrollbar and any panel tall enough to meet it takes
-  // one. The room is Development's, which is the tightest a left-anchored panel
-  // has - the groups before it start further along and the last one hangs inward
-  // from the right edge by the rule above - so holding all of them to it is
-  // stricter than each needs and is what an entry moved between groups wants.
+  // one. They are all held to the room counted above, which is the tightest a
+  // left-anchored panel has - the groups before it start less far along the row
+  // and the last one hangs inward from the right edge - so holding each of them
+  // to it is stricter than each needs and is what an entry moved between groups
+  // wants.
   const written = PAGES.flatMap((name) => groupsOf(navOf(name)).flatMap((group) => {
     const { label } = subListOf(group);
     return [...group.slice(group.indexOf('<ul class="sub">')).matchAll(/<li><a [^>]*>([^<]*)</g)]

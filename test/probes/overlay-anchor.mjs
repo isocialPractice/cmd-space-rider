@@ -66,12 +66,17 @@ import { pageStyle } from '../page-style.mjs';
  * min() over --playpx and --playpx is quantized by the row the fitter lands on.
  * --ctl falls under 29.6px, and the label with it under the 8px floor, once
  * 2vw passes playpx - 1vh - 8px - 59.2px: so the onset walks a few pixels
- * inward as the window grows taller and then jumps outward at each new row -
- * 2561px at 160px tall, 2557px at 167px, 2956px at 168px, 3353px at 176px,
- * 3746px at 189px, 3742px at 197px - and at 198px tall nothing goes unlettered
- * at any width. What this file must not say is that nothing narrower than
- * 2563px goes unlettered: 2560x161 does, with --ctl solving to 29.595px and
- * the label to 7.998px, which leaves both controls with no letter on them.
+ * inward as the window grows taller and then steps at each new row - 2561px at
+ * 160px tall, 2557px at 167px, 2956px at 168px, 3353px at 176px, 3746px at
+ * 189px, 3742px at 197px - and at 198px tall nothing goes unlettered at any
+ * width. Three of those four steps go outward, by 399px, 400px and 449px. The
+ * fourth goes the other way: at 180px tall the onset drops 51px inward, from
+ * 3351px at 179px to 3300px, and then resumes walking in to 3297px at 188px.
+ * So the staircase is not monotone, and a reader taking it as one would find
+ * that step a counterexample. What this file must not say is that nothing
+ * narrower than 2563px goes unlettered: 2560x161 does, with --ctl solving to
+ * 29.595px and the label to 7.998px, which leaves both controls with no letter
+ * on them.
  *
  * The tight half is exhaustive, so a band reaching down into a phone's range
  * is walked integer by integer instead. The floor's own heights, 160px to
