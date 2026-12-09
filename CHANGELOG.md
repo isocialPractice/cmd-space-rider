@@ -1,6 +1,85 @@
 # Changelog
 
-> 33 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 34 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.19] - 2026-12-09
+
+### Fixed
+
+- **Three engine and parity cases still called the pause label's alternation a
+  pulse.** 0.16.18 brought `test/palette-contrast.test.mjs`'s five references
+  into step with the rename `drawPauseOverlay` took in 0.16.17, and scoped
+  itself to that file, so nine more went untouched one file over.
+  `test/browser-engine.test.mjs` said at line 402 that "the label alternates
+  between two inks rather than pulsing" and named its own case `the PAUSED
+  label still pulses across paused frames` sixty-five lines earlier at 337,
+  with "The label pulse is the one thing meant to move" earlier still at 263
+  and "Sweep a full pulse cycle" between the two at 345;
+  `test/terminal-engine.test.mjs` carried that comment and that test name; and
+  `test/parity.test.mjs` carried four, the assertion message
+  `the PAUSED label should still be pulsing` among them. Two test names and one
+  assertion message, printed on every run - so the loudest statement the suite
+  made about this label was the one the repository spent two versions retiring.
+  Nothing failed: `phase > 0.3` picks between `BRIGHT_YELLOW` and
+  `BRIGHT_WHITE`, measured at 1.047:1 rung to rung, which is the swing that made
+  "pulse" the wrong word for it. The nine now read as alternation, with "period"
+  where the text meant a share of the cycle. The five `pulse` references the
+  three files keep are untouched and were each checked for what they name:
+  `TUNNEL_PULSE_RATE` by name in the parity constants case, the pulse cannon's
+  own hit test, and the four prompt pulses in `test/browser-engine.test.mjs` -
+  each of those swings a bright ink against its own dim one, which is the
+  brightness the word is for here. The suite stays at 1,002, two of them
+  renamed.
+- **The probe's staircase paragraph said the onset only ever jumps outward.**
+  `test/probes/overlay-anchor.mjs` gave the shape of the 8px floor's onset as
+  "the onset walks a few pixels inward as the window grows taller and then jumps
+  outward at each new row", and 0.16.18 rewrote the sentence above it to send a
+  reader there for the staircase it names. One of the four steps goes the other
+  way. Rebuilt integer by integer through `test/page-style.mjs` and `fitGrid`
+  over every width from 2500px to 3840px at every height from 150px to 210px,
+  the onset runs 2561px at 160px tall in to 2557px at 167px, out to 2956px at
+  168px and in to 2953px at 175px, out to 3353px at 176px and in to 3351px at
+  179px - and then **3300px at 180px**, a step 51px inward rather than outward,
+  before walking in to 3297px at 188px and jumping to 3746px at 189px. The six
+  onsets the paragraph lists are each exact and so is every other figure in it;
+  it was the generalization between them that a reader would check against the
+  walk and find one counterexample to. The paragraph now gives the three outward
+  steps by size - 399px, 400px and 449px - and names the 180px step as the one
+  that goes the other way, so it describes the staircase the walk prints rather
+  than a monotone one. The sentence above it is correct as it stands and did not
+  move.
+- **The entry budget's largest term was the one nothing counted.** `docs: no
+  dropdown entry is written past the room its panel has`, added in 0.16.18,
+  counted the two terms the sheet owns - the entry's 26px of framing and the
+  panel's 10px - and restated three browser readings, of which `ROOM = 249.63`
+  was by far the largest. That one is a property of neither the font nor the
+  window: it is the 951px the breakpoint guarantees the row less the 701.37px
+  the Development panel starts at, and where the panel starts is the sum of the
+  menu entries drawn before it. Renaming a top-level entry longer moved the
+  panel right, shrank the room by the difference, and left the case passing
+  against a budget the site no longer had - the same drift on the same line of
+  the same comment the case was written to stop. The row is now counted out of
+  the markup and the sheet: `.nav-bar`'s own 16px of left padding and its 16px
+  `--s4` gap, the brand's 24px `--s5` mark with its 8px gap and eleven
+  characters of text at the body's 16px, the 4px `--s1` between the menu's
+  entries, and each preceding entry's own box - Home at 58.81px, Quickstart at
+  108.03px, Features at 91.62px, and the two groups before Development at
+  168.90px and 86.87px, each a `.menu a` with a caret button beside it. They sum
+  to 701.37px, which the case asserts before deriving the room from it, and the
+  951px it is taken from is read off the sheet's own `max-width: 950px` rather
+  than restated. The budget is unchanged at 24 characters and the longest entry
+  written is still 22. Verified to fail the way the defect would have reached
+  it: `Quickstart` renamed to `Quick Start Guide` reports the panel starting at
+  758.79px against the 701.37px recorded, where before it passed in silence. Two
+  readings stay restated because neither can be counted from the repository -
+  the 8.203px per character this font draws 14px at, and the 15px the scrollbar
+  takes once the cap makes the panel scroll. `menuRowOf` reads the menu's
+  entries in row order off the markup, depth-counted the way `menuEntriesOf`
+  already was, and `fontSize` takes a size out of either a `font-size` or the
+  `font` shorthand that carries it, which the row needs because `.menu a` states
+  its size on a line of its own and `.has-sub > button` folds it into a
+  shorthand. `docs/development.html` names the counted panel start in its list
+  of what the site is checked for as text.
 
 ## [1.0.0-alpha.0.16.18] - 2026-12-08
 
@@ -5048,175 +5127,3 @@
   The brand ship is the exception: `--ship-hull` and `--ship-wing` followed the
   game to `#00343a` and `#04116e`, because that drawing is a picture of the
   game's ship and tracking the indices is the whole of why it is there.
-
-## [1.0.0-alpha.0.9.1] - 2026-10-09
-
-### Changed
-
-- **The version is written in its nested pre-release form.** `0.9.0-alpha`
-  became `1.0.0-alpha.0.9.0`, and this entry is the patch step off it. The core
-  had been doing the suffix's job: it climbed towards a release while the suffix
-  said the project was not released, so one of the two numbers was moving and it
-  was the wrong one. In the new form the core names the release being worked
-  towards and stays where it is until the suffix is dropped, while the old core
-  moves inside the suffix, where it keeps the record of how far the project has
-  come. The inner triple now moves the way the core used to: a patch to
-  `1.0.0-alpha.0.9.1`, a minor to `1.0.0-alpha.0.10.0`, a major to
-  `1.0.0-alpha.1.0.0`.
-
-  The switch is deliberate, and it is the only thing about the version that
-  changed - the project is at the same point it was at yesterday, written
-  differently. A string opening `1.0.0` invites being read as a release, so it
-  is worth saying plainly that it is not one: everything after the hyphen is
-  what says so, and the whole version sorts below a bare `1.0.0` for exactly
-  that reason. It sorts above `0.9.0-alpha` and above all three published tags,
-  so nothing already published moves order, and `v0.8.3-alpha`, `v0.8.4-alpha`
-  and `v0.9.0-alpha` are left exactly as they are. Numeric pre-release
-  identifiers compare as numbers rather than as text, so the step after
-  `1.0.0-alpha.0.9.9` is `1.0.0-alpha.0.9.10` and it sorts above, not between
-  `.0.9.1` and `.0.9.2`.
-
-### Fixed
-
-- The name entry cursor did not blink on a slot holding a space, which is the
-  one slot it was put there for. `renderNameEntry` carried the blink on the
-  character and drew the bar under it as a constant `▀` in a constant bright
-  cyan, and `ScreenBuffer.render` skips a cell whose character is a space
-  outright - so on an empty slot the alternating foreground painted nothing and
-  the screen stopped moving entirely. Read off `ctx.getImageData` over the live
-  canvas in chromium, sampling the glyph cell of the cursor and the bar cell
-  beneath it every 50ms for 1.6s, which is more than one full period of
-  `sin(uiTime * 6)`: a slot holding a letter produced 2 distinct paintings of
-  the cell and a slot holding a space produced 1. The active slot was still
-  identifiable throughout, since its bright cyan `▀` differs from the grey `─`
-  under the other two, so this was a missing blink rather than a missing cursor.
-
-  The blink now sits on the bar as well as on the character, and the bar is the
-  half that matters, because it is inked whatever the slot holds. Both halves
-  take the same ink, so the cursor pulses as one thing, and both phases of it -
-  bright white and bright cyan - are already colours on that screen and both
-  differ from the grey of the inactive rules. That is why the bar blinks its
-  colour rather than blinking out: a bar that spent half the period as the
-  inactive rule, or as nothing, would make the live slot look dead. The suite
-  had `a space in a slot is still a slot the player can see`, which asserts the
-  `▀` and the `─` are drawn and never advances the clock, so it could not see
-  this. A sibling beside it now renders two `uiTime` values half a blink period
-  apart and holds three things: the bar changes, the rules beside it do not, and
-  neither phase reads as inactive.
-
-- Coming back to a backgrounded tab mid-run cost a detail tier, which is the
-  specific thing the stall guard in `trackFrameRate` was written to prevent.
-  Verified in a headed chromium, since a headless one never withholds frames
-  from a backgrounded page. Three spells away from a run at the fullest tier -
-  4s, 9s and 15s - each stepped the ladder `0->1` and then back `1->0`, putting
-  the grey `REDUCED` badge on the status strip for 1.00s every time.
-
-  The guard itself was working: all 25 of the ~1016ms gaps the throttled tab
-  produced were discarded by `elapsed >= DETAIL_WINDOW_FRAMES *
-  TARGET_FRAME_TIME`. What it missed was the last gap. The tab is brought
-  forward partway through one of the intervals its frames were being withheld
-  across, so the frame straddling the return is part of an interval rather than
-  a whole one - measured at 650ms, 750ms and 850ms across the three spells.
-  Each is under the 1.000s cut-off and so was accepted as an ordinary sample,
-  and one such sample carries a 30-frame window on its own: 650ms gives a window
-  mean of 53.9ms, 750ms gives 57.2ms and 850ms gives 60.6ms, against a 41.7ms
-  drop threshold. The return gap falls anywhere in the throttle interval, so
-  this was near-deterministic rather than a race.
-
-  The frame that ends a stall is now discarded along with the stall itself: a
-  run remembers that the last sample was thrown out as a stopped loop and throws
-  the next one out too. Discarding one sample rather than lowering the cut-off
-  is what keeps the other half of this true - a device genuinely at two frames a
-  second is a run of samples and not one, so it loses the first to the discard
-  and is still detected by the rest. `a loop that stopped is not a slow frame`
-  covered a 4s stall and a sustained 30 frames at 0.5s, and nothing between. A
-  test beside it now feeds a stall, then a single 0.7s sample, then a window of
-  healthy frames, and holds the tier where it was, with companions pinning that
-  a second sample in the same band is still counted and that 2 frames a second
-  still drops a tier.
-
-- `readGhost` promised that a stale cursor could not give a wrong answer, and it
-  could. The doc comment said the cursor "is only ever a hint: it is clamped
-  into the recording and only ever moves forward, so a stale one costs a few
-  comparisons rather than a wrong answer", and then that "a run starting over is
-  handed back 0". Neither was true of the function. It only walked forward, so a
-  cursor sitting ahead of `t` was never corrected: over a 21-sample path one
-  second apart, `readGhost(path, 3, 999)` returned `{x: 20, cursor: 20}` where
-  the answer at `t = 3` is `x: 3`. And it never handed back 0 for a forward
-  cursor - it is `startGame` that sets `ghostCursor = 0`, which is why nothing
-  in the shipped game ever reached this: the cursor only advances within a run
-  and is reset before the next one reads it.
-
-  The backward walk is added rather than the claims dropped, because a function
-  that reads correctly from any cursor is a smaller surprise for the next caller
-  than one that reads correctly only from a cursor the caller is trusted to have
-  reset. Both claims are now true of the code: a cursor ahead of `t` walks back
-  to the pair of samples `t` falls between, and a run starting over is handed
-  back 0 because the backward walk follows `t` to the start line. `the cursor is
-  a hint rather than an answer` exercised the exact call and asserted only that
-  it was non-null with `cursor === 20`, never the position, so the suite pinned
-  the behaviour the comment denied. It now pins the position as well, from a
-  cursor one pair ahead, from a cursor past the end of the recording, and from a
-  run starting over.
-
-- The cheatsheet said the detail ladder is re-measured every run, and it is not.
-  `CHEATSHEET.md` and `docs/cheatsheet.html` both closed with "the ladder is
-  re-measured a second into every run". `startGame` clears `frameSpent` and
-  `frameSeen` and deliberately leaves `detail` where it was, under a comment
-  saying so, and `a dropped tier survives the run that measured it` asserts
-  exactly that - feed one slow window, call `startGame`, and `detail` is still
-  1. The 0.9.0-alpha entry below had it right with "every session", so the same
-  release published the lifetime two ways and the cheatsheet was the wrong one.
-  Both copies now say the ladder survives the run that measured it and is
-  re-measured a second into every session. The figure table above it was correct
-  and is unchanged.
-
-- The quarter-second terminal write was named as a sample the stall guard
-  discards, and the guard does not reach it. The comment on the guard in
-  `trackFrameRate` listed three examples of "a loop that stopped", the third
-  being "a terminal write blocks for a quarter of a second at a time on a
-  console that cannot keep up", and concluded "None of those says anything
-  about how fast the device draws". The guard is `elapsed >=
-  DETAIL_WINDOW_FRAMES * TARGET_FRAME_TIME`, which is 30 * (1/30) = 1.000s
-  exactly, so a 0.250s frame was never discarded - it was averaged in, and two
-  of them in one window take the mean to 47.8ms against the 41.7ms drop
-  threshold and cost a tier. The same sentence was published in the 0.9.0-alpha
-  entry below. The copy of the comment in `index.html` named only the
-  backgrounded tab and the sleeping laptop, so the browser build never carried
-  the error.
-
-  Nothing was wrong at runtime: a console blocking that long arguably should
-  drop a tier. What was wrong was the claim that the guard covered it, so the
-  example is dropped from the list of what the guard discards and the behaviour
-  is stated instead - a write that blocks under a second is counted, and is
-  meant to be, which is what the cut-off being a whole window buys. The cut-off
-  is not lowered: `a loop that stopped is not a slow frame` pins that a device
-  at 2 frames a second still has to be detected.
-
-- The frame-rate figure for the ghost counted a repeated interval and named the
-  wrong longest frame. The 0.9.0-alpha entry below published the parity of the
-  ghost as flown "at five frame lengths from a sixtieth of a second to a
-  twentieth". The test it cites, `the same recording is raced identically at
-  every frame rate`, flew a base of `FRAME` and then `[1/60, 1/20, 1/12,
-  0.05]` - and `0.05` is `1/20`, the same frame length twice, so the five
-  entries were four distinct lengths: a sixtieth, a thirtieth, a twentieth and a
-  twelfth. The count was one high, the stated upper end was wrong in the
-  direction that understated the test, and one of the five slots re-checked a
-  rate already covered. The duplicate is replaced with a tenth of a second,
-  which the test did not fly and which is also the frame length that matches the
-  sample spacing of the recording, so the list now holds five distinct lengths
-  from a sixtieth to a tenth and the sentence is corrected to that. `samples go
-  down a fixed tenth of a second apart` in the same file carries four distinct
-  values already and is unchanged.
-
-- The name entry hint was published as 52 columns and is 39. The doc comment on
-  `nameEntryHint` opened "The long form is 52 columns, which clears the
-  documented 60-column minimum with room to spare", in both builds. The string
-  is `[ ↑↓ LETTER • ←→ SLOT • ENTER CONFIRM ]`, which is 39 characters. The
-  conclusion held and holds harder - 39 clears the 56 columns of interior a
-  60-column grid leaves by more than the figure claimed - but the number was
-  wrong in both copies, and the one assertion near it, `the hint is the long
-  form at every supported width`, bounded the length at 56 rather than pinning
-  it, so nothing would have caught the figure drifting again. The figure is
-  corrected in both builds and the assertion is tightened to the exact length,
-  so the comment and the suite now hold each other up.
