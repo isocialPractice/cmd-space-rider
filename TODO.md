@@ -8,51 +8,38 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
-### Code Review Override - what the counted dropdown row leaves unstated
+### Code Review Override - the other half of the counted row's origin
 
-- [ ] The counted panel start assumes a row as wide as the viewport, and the bar caps itself
-  - **Issue**: `test/docs-site.test.mjs:1287-1303` counts the Development
-    panel's start from `.nav-bar`'s own `padding-left` outward, then takes the
-    room as `bounds[0] + 1 - start` - the viewport's right edge less a distance
-    measured from the bar's left edge. Those share an origin only while the bar
-    is as wide as the viewport. `.nav-bar` carries
-    `max-width: 1100px; margin: 0 auto`, and the comment at 1232-1234 states the
-    premise without asserting it: "The row is under the 1100px `.nav-bar` caps
-    itself to, so `margin: 0 auto` adds nothing". Widening the breakpoint is
-    caught, because `ROOM` is asserted at 249.63 and moves with `bounds[0]`.
-    Narrowing the bar's own cap is not, because neither term moves. Verified:
-    with `.nav-bar` at `max-width: 900px` and the bound left at 950px the case
-    passes unchanged, still reporting 701.37px of start and 249.63px of room,
-    while the browser centres a 900px bar in a 951px row with a 25.5px auto
-    margin each side - the panel starts at 726.87px and has 224.13px, which is a
-    budget of 21 against the 24 asserted. The longest entry written is 22, so the
-    sheet would already draw `Contrast as arithmetic` to 958.33px, 7.33px past a
-    `position: fixed` right edge nothing can scroll to, with this case green.
-  - **Goal**: assert the premise the comment already states, where the row is
-    counted - that `bounds[0] + 1` is at most the `max-width` `.nav-bar`
-    declares, read through `declIn('wide', '.nav-bar')` the way its padding and
-    gap already are - so a cap narrowed under the row fails here instead of
-    shrinking the real room by half the difference while the walk reports the
-    old one. The counting is otherwise right and does not move; this is its one
-    term that is a premise rather than a reading.
-  - From: Code Review Override - what the counted dropdown row leaves unstated
-- [ ] The budget's own comment counts four terms where the case rests on five
-  - **Issue**: `test/docs-site.test.mjs:1189` opens the rewritten comment with
-    "The budget rests on four terms, and 0.16.18 restated three of them as
-    browser readings". `budget` at line 1309 is
-    `Math.floor((ROOM - entry - panel - SCROLLBAR) / ADVANCE)`, which is five
-    terms, and the comment's own account of them splits the same way the
-    release note does: three restated - `ROOM`, `SCROLLBAR`, `ADVANCE` - and two
-    counted, `entry` at 26px and `panel` at 10px, asserted on two lines of their
-    own at 1212-1213. The comment the rewrite replaced said "The two terms that
-    are the sheet's own are counted" and named no total, so the total is new and
-    it is one short. A reader going looking for the fourth term has to guess
-    whether it is the entry's framing, the panel's, or the two read as one.
-  - **Goal**: say five, and let the sentence's own next clause keep doing the
-    split it already does - three restated in 0.16.18, two the sheet's own. The
-    rest of the comment is accurate and does not move: the second paragraph's
-    "Two readings stay restated" is right, and so is every figure in both.
-  - From: Code Review Override - what the counted dropdown row leaves unstated
+#### Found Issues
+
+- [ ] The bar's own horizontal margin is the half of the shared-origin premise nothing reads
+  - **Issue**: 0.16.20 closed the cap half of the premise at
+    `test/docs-site.test.mjs:1304-1328` - `bounds[0] + 1 <= capped`, so a cap
+    narrowed under the row now fails. The premise the comment beside the brand
+    states at 1232-1234 has a second half in the same line of the sheet: "the
+    row is under the 1100px `.nav-bar` caps itself to, so `margin: 0 auto` adds
+    nothing". The cap is read; the `margin` beside it is not, and nothing else
+    in the suite reads it - the zero-margin walk in `docs: the bar draws the
+    height --bar declares, and the offsets clear it` lists `.menu`, `.sub` and
+    `.menu li`, and not the bar. A stated horizontal margin moves the bar's
+    content-box origin off the row's origin while leaving both terms of
+    `ROOM = bounds[0] + 1 - start` exactly where they are, which is the same
+    shape of failure the cap had. Verified: with `.nav-bar` at `margin: 0 40px`
+    and the 1100px cap left alone, all 1,002 tests pass and the case still
+    reports 701.37px of start and 249.63px of room for a budget of 24, while a
+    browser draws the bar from x=40 - the Development panel starts at 741.37px
+    with 209.63px to the 951px row's right edge, a real budget of 19. The
+    longest entry written is the 22-character `Contrast as arithmetic`, which
+    the sheet then draws to 972.84px: 21.84px past an edge nothing can scroll
+    to, and 61.84px past the bar's own right edge at 911px. `margin-left: 40px`
+    or a `width` stated under the row does the same thing.
+  - **Goal**: read the bar's inline margin where the cap is now read, and hold
+    it to what the premise needs - `auto`, which resolves to nothing once the
+    cap assertion above has passed, or a zero length; any other stated length
+    makes the premise false. The cap assertion and every figure in the case are
+    right as they stand and do not move, and the comment at 1304 should say
+    which of the two halves it covers once both are read.
+  - From: Code Review Override - the other half of the counted row's origin
 
 ## Quick Wins
 
@@ -87,49 +74,8 @@ assertions stay in `test/`.
 Finished items, archived from `## Current` with the `From:` line recording
 the roadmap section each one came from.
 
-> 271 earlier items in `TODO-archive.md`, newest last.
+> 273 earlier items in `TODO-archive.md`, newest last.
 
-- [x] The feature list still tells a player the pause label pulses
-  - **Issue**: the **Pause** entry in `docs/features.html` says that once an
-    in-flight flash or shake has finished, "the pulsing overlay label is all that
-    still moves". The same list uses "pulsing" for the tunnel walls a few entries
-    above, and those do pulse - `drawTunnel` fades them along
-    `TUNNEL_PULSE_RATE` - so the two read as one kind of movement.
-    `drawPauseOverlay` instead crosses a threshold between `BRIGHT_YELLOW` and
-    `BRIGHT_WHITE`, which this version measured at 1.047:1 of contrast rung to
-    rung against the 2.442:1 of the pair it replaced, and both builds' comments
-    now close the paragraph with "What the hold does not buy is one thing
-    breathing; do not write that back". This is the last place in the repository
-    that tells a reader the label pulses, and the only one a player reads. The
-    completed item scoped itself to `drawPauseOverlay` in both builds, which is
-    why nothing reached it.
-  - **Goal**: say what the label does rather than that it pulses - that it is
-    the only thing still moving, and that it changes colour on its own clock -
-    keeping the entry's own voice, which describes what a player sees rather
-    than what the renderer does. No figure belongs in a feature list; the
-    measurement lives in the two comments and the CHANGELOG.
-  - From: UI/UX Override - the dropdown cap's recorded figures
-- [x] The contrast case keeps the word its own new docstring was written to retire
-  - **Issue**: `test/palette-contrast.test.mjs` gained a docstring this version
-    at lines 568-578 recording that the local was renamed from `pulse` to
-    `phase` "because the label steps between two inks rather than fading along
-    the sine", and one assertion message in the same file moved from "every
-    pulse" to "every period". Five other places in the file still call the same
-    label's alternation a pulse: the file header at lines 27-28 ("the pause
-    overlay's label outranks its own hint on both rungs of its pulse"), the
-    YELLOW note at line 479 ("for 37.5% of every pulse"), the case's own
-    docstring at lines 595 and 600, and the test name at line 620 - "the pause
-    overlay's label outranks its hint on both rungs of the pulse" - which the
-    suite prints on every run. Nothing fails, which is why it reads as settled:
-    the file says two things about one label a few lines apart, and the louder
-    of the two is the name in the test output.
-  - **Goal**: bring those five into step with the docstring that explains the
-    rename, the test name included. Leave every other `pulse` in the file
-    exactly as it is: the repository keeps the word for other sine-derived
-    thresholds on purpose - `drawTunnel`'s own local, read by the ramp case at
-    lines 197-218, and the four prompt pulses at lines 808-818 - so this is the
-    pause label's five references and not a rename across the file.
-  - From: UI/UX Override - the dropdown cap's recorded figures
 - [x] Three engine and parity cases still call the pause label's alternation a pulse
   - **Issue**: 0.16.18 brought `test/palette-contrast.test.mjs`'s five
     references into step with the rename `drawPauseOverlay` took in 0.16.17,
@@ -203,3 +149,46 @@ the roadmap section each one came from.
     scrollbar and the advance stay restated readings; those two genuinely
     cannot be counted from the repository.
   - From: Code Review Override - the word the pause label kept outside one file
+- [x] The counted panel start assumes a row as wide as the viewport, and the bar caps itself
+  - **Issue**: `test/docs-site.test.mjs:1287-1303` counts the Development
+    panel's start from `.nav-bar`'s own `padding-left` outward, then takes the
+    room as `bounds[0] + 1 - start` - the viewport's right edge less a distance
+    measured from the bar's left edge. Those share an origin only while the bar
+    is as wide as the viewport. `.nav-bar` carries
+    `max-width: 1100px; margin: 0 auto`, and the comment at 1232-1234 states the
+    premise without asserting it: "The row is under the 1100px `.nav-bar` caps
+    itself to, so `margin: 0 auto` adds nothing". Widening the breakpoint is
+    caught, because `ROOM` is asserted at 249.63 and moves with `bounds[0]`.
+    Narrowing the bar's own cap is not, because neither term moves. Verified:
+    with `.nav-bar` at `max-width: 900px` and the bound left at 950px the case
+    passes unchanged, still reporting 701.37px of start and 249.63px of room,
+    while the browser centres a 900px bar in a 951px row with a 25.5px auto
+    margin each side - the panel starts at 726.87px and has 224.13px, which is a
+    budget of 21 against the 24 asserted. The longest entry written is 22, so the
+    sheet would already draw `Contrast as arithmetic` to 958.33px, 7.33px past a
+    `position: fixed` right edge nothing can scroll to, with this case green.
+  - **Goal**: assert the premise the comment already states, where the row is
+    counted - that `bounds[0] + 1` is at most the `max-width` `.nav-bar`
+    declares, read through `declIn('wide', '.nav-bar')` the way its padding and
+    gap already are - so a cap narrowed under the row fails here instead of
+    shrinking the real room by half the difference while the walk reports the
+    old one. The counting is otherwise right and does not move; this is its one
+    term that is a premise rather than a reading.
+  - From: Code Review Override - what the counted dropdown row leaves unstated
+- [x] The budget's own comment counts four terms where the case rests on five
+  - **Issue**: `test/docs-site.test.mjs:1189` opens the rewritten comment with
+    "The budget rests on four terms, and 0.16.18 restated three of them as
+    browser readings". `budget` at line 1309 is
+    `Math.floor((ROOM - entry - panel - SCROLLBAR) / ADVANCE)`, which is five
+    terms, and the comment's own account of them splits the same way the
+    release note does: three restated - `ROOM`, `SCROLLBAR`, `ADVANCE` - and two
+    counted, `entry` at 26px and `panel` at 10px, asserted on two lines of their
+    own at 1212-1213. The comment the rewrite replaced said "The two terms that
+    are the sheet's own are counted" and named no total, so the total is new and
+    it is one short. A reader going looking for the fourth term has to guess
+    whether it is the entry's framing, the panel's, or the two read as one.
+  - **Goal**: say five, and let the sentence's own next clause keep doing the
+    split it already does - three restated in 0.16.18, two the sheet's own. The
+    rest of the comment is accurate and does not move: the second paragraph's
+    "Two readings stay restated" is right, and so is every figure in both.
+  - From: Code Review Override - what the counted dropdown row leaves unstated
