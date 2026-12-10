@@ -1186,7 +1186,7 @@ test('docs: no dropdown entry is written past the room its panel has', () => {
   // twice - the budget was a figure in a comment, and an entry written past it
   // would have failed nothing.
   //
-  // The budget rests on four terms, and 0.16.18 restated three of them as browser
+  // The budget rests on five terms, and 0.16.18 restated three of them as browser
   // readings. The largest was the one nothing counted: `ROOM = 249.63`, which is
   // a property of neither the font nor the window. It is the 951px the breakpoint
   // guarantees the row, less the 701.37px the Development panel starts at - and
@@ -1300,6 +1300,33 @@ test('docs: no dropdown entry is written past the room its panel has', () => {
   const bounds = [...new Set(style.rules.flatMap((rule) => rule.at.flatMap((prelude) =>
     [...prelude.matchAll(/\(\s*max-width:\s*(\d+)px\s*\)/g)].map((found) => Number(found[1])))))];
   assert.equal(bounds.length, 1, `the sheet names ${bounds.length} narrow bounds, not one`);
+
+  // The one term of the room that is a premise rather than a reading, and the
+  // only one the walk above cannot catch. The start is counted outward from
+  // `.nav-bar`'s own padding-left and the room back from the row's right edge,
+  // so the two share an origin only while the bar is as wide as the row. The
+  // brand's comment above states that - the row is under the 1100px the bar
+  // caps itself to, so `margin: 0 auto` adds nothing - and stating it is not
+  // asserting it. Widening the breakpoint is caught already, because `ROOM` is
+  // asserted below and moves with `bounds[0]`; narrowing the cap under the row
+  // moves neither term, and the browser centres the bar instead, starting the
+  // panel half the difference further along with half the difference less room.
+  // So read the cap the same way the padding and the gap are read, and fail
+  // here rather than leaving the budget describing a row the site stopped
+  // drawing. A bar that declares no cap of its own is as wide as the row, which
+  // is this premise holding rather than failing.
+  const declaredCap = bar['max-width'];
+  const capped = !declaredCap || declaredCap === 'none'
+    ? Infinity
+    : px(declaredCap, '.nav-bar max-width');
+  assert.ok(
+    bounds[0] + 1 <= capped,
+    `.nav-bar caps itself to ${capped}px inside the ${bounds[0] + 1}px row this bound guarantees, `
+    + `so margin: 0 auto centres it and the ${tightest.label} panel starts `
+    + `${((bounds[0] + 1 - capped) / 2).toFixed(2)}px further along the row than the walk counts, `
+    + 'with that much less room than the budget below is drawn against'
+  );
+
   const ROOM = bounds[0] + 1 - start;
   assert.equal(
     Number(ROOM.toFixed(2)), 249.63,
