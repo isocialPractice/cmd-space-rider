@@ -1301,20 +1301,24 @@ test('docs: no dropdown entry is written past the room its panel has', () => {
     [...prelude.matchAll(/\(\s*max-width:\s*(\d+)px\s*\)/g)].map((found) => Number(found[1])))))];
   assert.equal(bounds.length, 1, `the sheet names ${bounds.length} narrow bounds, not one`);
 
-  // The one term of the room that is a premise rather than a reading, and the
-  // only one the walk above cannot catch. The start is counted outward from
+  // The two terms of the room that are premises rather than readings, and the
+  // only ones the walk above cannot catch. The start is counted outward from
   // `.nav-bar`'s own padding-left and the room back from the row's right edge,
-  // so the two share an origin only while the bar is as wide as the row. The
-  // brand's comment above states that - the row is under the 1100px the bar
-  // caps itself to, so `margin: 0 auto` adds nothing - and stating it is not
-  // asserting it. Widening the breakpoint is caught already, because `ROOM` is
-  // asserted below and moves with `bounds[0]`; narrowing the cap under the row
-  // moves neither term, and the browser centres the bar instead, starting the
-  // panel half the difference further along with half the difference less room.
-  // So read the cap the same way the padding and the gap are read, and fail
-  // here rather than leaving the budget describing a row the site stopped
-  // drawing. A bar that declares no cap of its own is as wide as the row, which
-  // is this premise holding rather than failing.
+  // so the two share an origin only while the bar's content box spans the row.
+  // The brand's comment above states that in the sheet's own terms - the row is
+  // under the 1100px the bar caps itself to, so `margin: 0 auto` adds nothing -
+  // and that one line declares both halves of it: the cap, and the margin
+  // written beside it. Stating them is not asserting them. Widening the
+  // breakpoint is caught already, because `ROOM` is asserted below and moves
+  // with `bounds[0]`; neither of these two moves a term of it at all, which is
+  // what they have in common and why both are read here.
+  //
+  // The cap first. Narrowing it under the row leaves the browser centring the
+  // bar, starting the panel half the difference further along with half the
+  // difference less room. So read it the same way the padding and the gap are
+  // read, and fail here rather than leaving the budget describing a row the
+  // site stopped drawing. A bar that declares no cap of its own is as wide as
+  // the row, which is this premise holding rather than failing.
   const declaredCap = bar['max-width'];
   const capped = !declaredCap || declaredCap === 'none'
     ? Infinity
@@ -1326,6 +1330,31 @@ test('docs: no dropdown entry is written past the room its panel has', () => {
     + `${((bounds[0] + 1 - capped) / 2).toFixed(2)}px further along the row than the walk counts, `
     + 'with that much less room than the budget below is drawn against'
   );
+
+  // Then the margin, which is the half the assertion above rests on. `margin: 0
+  // auto` adds nothing only because the row is no wider than the cap, which is
+  // what has just been settled; a stated horizontal length is a different sheet
+  // and the arithmetic of this case does not notice it. It moves the bar's
+  // content-box origin off the row's own while leaving both terms of `ROOM`
+  // exactly where they are - a left margin starts the bar inward of the edge the
+  // walk counts from, a right margin pulls in the edge the room is counted back
+  // to - and either takes its own length off the room while every figure below
+  // goes on reporting the old one. So `auto` and a zero length are the two
+  // values the premise allows, on both sides.
+  const inlineMargin = (which) => {
+    const declared = String(bar[`margin-${which}`] ?? side(bar.margin ?? '0', which)).trim();
+    return { declared, inset: declared === 'auto' ? 0 : px(declared, `.nav-bar margin-${which}`) };
+  };
+  for (const which of ['left', 'right']) {
+    const { declared, inset } = inlineMargin(which);
+    assert.equal(
+      inset, 0,
+      `.nav-bar states margin-${which}: ${declared}, so the bar sits ${inset}px inside the `
+      + `${bounds[0] + 1}px row this bound guarantees and the ${tightest.label} panel has `
+      + `${inset}px less room than the budget below is drawn against, with neither term of `
+      + 'the walk moving'
+    );
+  }
 
   const ROOM = bounds[0] + 1 - start;
   assert.equal(

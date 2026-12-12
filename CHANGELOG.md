@@ -1,6 +1,42 @@
 # Changelog
 
-> 35 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 37 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.21] - 2026-12-12
+
+### Fixed
+
+- **The bar's own horizontal margin was the half of the shared-origin premise
+  nothing read.** 0.16.20 closed the cap half of the premise `docs: no dropdown
+  entry is written past the room its panel has` rests on, asserting that the
+  951px row the breakpoint guarantees is no wider than the `max-width`
+  `.nav-bar` declares for itself. The line of the sheet that cap is written on
+  declares both halves - `max-width: 1100px; margin: 0 auto` - and so does the
+  premise the comment beside the brand states: "the row is under the 1100px
+  `.nav-bar` caps itself to, so `margin: 0 auto` adds nothing". The cap was
+  read; the `margin` beside it was not, and nothing else in the suite read it -
+  the zero-margin walk in `docs: the bar draws the height --bar declares, and
+  the offsets clear it` lists `.menu`, `.sub` and `.menu li`, and not the bar. A
+  stated horizontal margin moves the bar's content-box origin off the row's own
+  while leaving both terms of `ROOM = bounds[0] + 1 - start` exactly where they
+  are, which is the same shape of failure the cap had. Verified: with `.nav-bar`
+  at `margin: 0 40px` and the 1100px cap left alone, all 1,002 tests passed and
+  the case still reported 701.37px of start and 249.63px of room for a budget of
+  24, while a browser draws the bar from x=40 - the Development panel starting
+  at 741.37px with 209.63px to the 951px row's right edge, a real budget of 19,
+  against a longest written entry of the 22-character `Contrast as arithmetic`
+  that the sheet then draws to 972.84px, 21.84px past an edge nothing can scroll
+  to and 61.84px past the bar's own right edge at 911px. Both inline sides are
+  now read where the cap is read, out of the `margin` shorthand by CSS's own
+  one-to-four order or out of a `margin-left` or `margin-right` longhand that
+  narrows it, and held to the two values the premise allows: `auto`, which
+  resolves to nothing once the cap assertion above it has passed, or a zero
+  length. Verified to fail that way in both forms: `margin: 0 40px` reports the
+  bar sitting 40px inside the row with 40px less room than the budget is drawn
+  against, and `margin-right: 24px` reports 24px. The cap assertion and every
+  figure in the case are unchanged, and the comment above the pair now says
+  which half each assertion covers. `docs/development.html` names both halves in
+  its list of what the site is checked for as text.
 
 ## [1.0.0-alpha.0.16.20] - 2026-12-10
 
@@ -4756,291 +4792,3 @@
   not appear. A fifth band cut inside an existing one is still the per-band
   loop's to catch, where the band holding it comes back carrying two glyphs, and
   the comment says so rather than leaving the stronger reading available.
-
-## [1.0.0-alpha.0.9.4] - 2026-10-12
-
-### Fixed
-
-- The ink separation floor sat a unit below the palette it fenced.
-  `1.0.0-alpha.0.9.3` wrote `MIN_INK_SEPARATION` as 48 and described what 49
-  does: "a floor at 48 is the smallest number that says the current palette is
-  acceptable and the next one may not be tighter". The tightest pair the game
-  draws is 49 - `BRIGHT_WHITE` against `DARK_BLUE` in light, which the same test
-  pins by name beside dark's 75 - so a re-inking that brought any drawn pair to
-  exactly 48 passed a guard whose own sentence said it may not. "Smallest"
-  pointed the wrong way as well: the numbers that admit this palette run upward
-  from nothing, and 49 is the largest of them rather than 48 being the smallest.
-
-  The constant is now 49, which is the figure that makes the sentence true and
-  the one the palette clears exactly: light 49, dark 75, and `NEON_MAGENTA`'s
-  margins of 56 from `MAGENTA` and 55 from `BRIGHT_MAGENTA`. Every drawn ink
-  also clears it against its paper by a wide margin - the quietest is `GRAY` at
-  304 in light and `DARK_BLUE` at 95 in dark - so the floor binds on pairs
-  rather than on the paper check beside it. `no two inks the game draws sit
-  closer than MIN_INK_SEPARATION` stays green in both schemes, and one unit
-  tighter now fails where before it passed.
-
-  Two quoted figures move with the constant. The `LIGHT_INK` comment in
-  `index.html` read "two steps at the 48 the separation floor asks for need 96"
-  and called the result "one unit short of comfortable"; at 49 the two steps
-  need 98 and the shortfall is three. The conclusion is unchanged, because
-  `MAGENTA` and `BRIGHT_MAGENTA` are 95 apart either way, so no rung at the
-  neighbours' own hue clears the floor on both sides at any value and `#520053`
-  still buys its margin from hue. The `1.0.0-alpha.0.9.3` entry is corrected in
-  place in both of the places it carried the old arithmetic.
-
-- The site's provenance walk read one `:root` block per scheme, and claimed to
-  read the stylesheet. `rootBlock` in `test/docs-site.test.mjs` resolved a
-  scheme with `find`, so `docs: every site colour says whether it is the game's
-  or the site's own` asserted the hex-valued properties of that single block
-  against `PROVENANCE`. The sheet already carries three `:root` blocks, and
-  appending a fourth defeated the walk: `:root { --edge: #ff0000; }` at the end
-  of `docs/assets/style.css` left the whole suite green with a drawn colour
-  re-inked to a value that is neither its recorded `BRIGHT_BLUE` nor any named
-  colour at all, because the dark branch matches on a block having no at-rule
-  and `find` had already returned the first such block.
-
-  `rootBlocks` collects every block a scheme resolves and `rootBlock` merges
-  them in cascade order, later blocks winning, so a scheme split in two reads
-  here as it reads in a browser and a caller asking for one property gets the
-  value that is painted. The completeness check runs over the union.
-
-  The blocks neither scheme collects are now checked too, which is what makes
-  the walk a statement about the stylesheet rather than about the parts of it
-  the predicates happen to match. One block is in that position: the `:root`
-  inside the width media query, which states the narrow layout's `--bar` and no
-  colour. A width is orthogonal to a colour scheme, so it belongs to neither
-  palette, and the exclusion is only honest while it carries no colour - put a
-  hex colour there and the test fails naming the property. All three cases fail
-  now: a drawn colour redeclared later, a new colour appended, and a colour
-  moved into the width query's block. What counts as a colour is a hex literal
-  in either form: six digits is the sheet's own convention and the provenance
-  walk asserts it for every property in the table, but the blocks no scheme
-  collects have nothing asserting it, so `--edge: #f00` dropped into the width
-  query read as a length until the predicate was widened to both.
-
-- Two places said nothing had fed a short fragment after a stall, and one had.
-  The new case in `test/performance-mode.test.mjs` opened "nothing in this file
-  fed a short fragment after a stall - the one case the test above tries is
-  0.7s, which the band discards", and the `1.0.0-alpha.0.9.3` entry repeated it
-  as the reason the hole was invisible. The test above feeds one: the band edge
-  of `the partial frame on the way back from a stall is not a sample either`
-  runs one stall and then 649.35ms, a thousandth under the 650ms floor, and
-  asserts `frameSeen === 1` - a short fragment after a stall, fed and pinned as
-  counted.
-
-  What was missing was the step after the sample rather than the sample. No case
-  carried a counted fragment on into a closed window, so nothing said what one
-  costs the ladder, and that cost is the figure the 283ms boundary turns on.
-  Both places now say that. The two cases the release added are the right ones
-  and are unchanged.
-
-### Added
-
-- Which shade glyph each depth band of the tunnel is drawn in, in
-  `test/warp.test.mjs` and for both builds. `drawTunnel` picks a glyph and a
-  colour together, four bands deep - `░` at the far wall, then `▒`, `▓`
-  and `█` at the mouth - and only the colour half was pinned. `the walls are
-  drawn from the four glyphs every wall figure counts` sorts the distinct glyphs
-  standing on the wall columns against a sorted `WALL_RAMP` and then counts each
-  as present, so exchanging the first and fourth rows of that table left the
-  distinct set unchanged, every count non-zero, every wall colour still shifting
-  on a warp, and `the light warp ramp climbs the way dark's does` still passing,
-  because that test walks inks. The whole suite passed with the tunnel inside
-  out, in both builds.
-
-  `each depth band of the tunnel is drawn in its own shade glyph` keys the
-  collected glyphs by the band the row falls in rather than flattening them, and
-  asserts each band is drawn in its own glyph alone - which is also what rejects
-  a fifth band cut inside an existing one, or a glyph drawn again at a new depth,
-  since a band coming back as two glyphs is not one glyph alone. `the shade ramp
-  climbs far to near and never doubles back` reads the rows in draw order,
-  compresses each run of one glyph to a step, and requires the four steps to
-  arrive in `WALL_RAMP`'s order. It is the weaker of the two and deliberately so:
-  the map cannot pass while it fails, and what it adds is which of the two to
-  believe. The map keys by `BAND_BOUNDS`, the test file's own copy of the `t`
-  values `drawTunnel` cuts at, so a stale copy fails it with the renderer
-  untouched; the step walk consults no copy of anything and stays green on that
-  failure. The band's glyph is `WALL_RAMP` at that band's index rather than a
-  second copy of the table, so the set assertion and the positions cannot drift
-  apart. Both new tests fail on the inside-out tunnel in both builds while the
-  set test passes.
-
-  What makes the ordering worth an assertion is that the glyph carries most of
-  the effect. Read off the canvas a cell at a time in chromium under an emulated
-  light scheme, with a warp held open, the four bands cover 14%, 29%, 75% and
-  86% of their cells: the inks span 507 to 676 of channel distance from the
-  paper, a factor of 1.33, while the cells as painted span 71 to 581, a factor
-  of 8.2. Coverage carries the ramp and the ink trims it, and it was the
-  coverage that was unordered. Dark mode measures 14%, 30%, 77% and 86%, which
-  pairs one for one with light's four and sits within two points of each, so the
-  figure is the glyph and the font rather than the scheme. Those percentages
-  are recorded rather than asserted - they are a property of one browser's font
-  and the cell size, and nothing in the repository can rebuild them.
-
-  This entry first published the dark reading as five figures - "14%, 30%, 77%,
-  86% and 88%" - against a ramp `drawTunnel` bands four deep and draws in four
-  glyphs, so the fifth belonged to nothing either sentence named, and the
-  comparison it was offered for ran between lists of different lengths with no
-  way for a reader to tell which dark figure paired with light's 29%. It is
-  corrected in place by `1.0.0-alpha.0.9.5` to the four that pair with light's
-  four in order. The 88% is dropped rather than explained: what it measured is
-  not recoverable from here, since re-reading it needs chromium, which this
-  project has so far declined, and nothing in the repository can rebuild it.
-  Dropping the last of the five is what the other four support - against light's
-  14%, 29%, 75% and 86% they are out by 0, 1, 2 and 0 points, the closest
-  pairing any of the five admits - and it is not a claim about which sample the
-  88% was.
-
-## [1.0.0-alpha.0.9.3] - 2026-10-11
-
-### Fixed
-
-- The post-stall discard was handing the ordinary case back the tier it was
-  written to protect. `1.0.0-alpha.0.9.2` bounded the discard to a band on the
-  discarded sample, at 0.65 of the whole-window cut-off, so that a loop
-  alternating across the cut-off stopped losing every short frame. It did stop
-  losing them, and it also counted a short return: one sample carries a window
-  of thirty on its own as soon as it passes about 283ms, because twenty-nine
-  frames at the target are 966.7ms against the 1250ms a 41.7ms mean needs. Fed
-  three frames at the cut-off, one fragment, then thirty at the target, a
-  fragment of 0.283s left the ladder where it was and one of 0.290s through
-  0.640s cost a tier, in both builds - which is the outcome the discard exists
-  to prevent, and before the band no fragment length could produce it.
-
-  The premise was wrong as well as the behaviour. The band was cut from three
-  fragments measured at 650ms, 750ms and 850ms and read 650ms as their floor,
-  two sentences after the same comment said the return "lands anywhere in the
-  interval" - and a return landing anywhere in a 1.000s interval puts a bit over
-  a third of all returns under the shortest of the three.
-
-  A single threshold cannot do both jobs, so the discard is now two tests rather
-  than one. `frameStalled` becomes `frameStalls`, a count of how many samples in
-  a row have just been thrown out as a stopped loop, and a run of two or more is
-  read as a tab that was behind: a throttled loop delivers a run of withheld
-  intervals, so the sample after a run is a fragment whatever its length. One
-  long frame on its own is as likely to be the slow half of an alternating loop,
-  and there the band decides alone, exactly as it did. Every assertion the band
-  earned stays green, including the three patterns in `a loop stalling on every
-  other frame is a slow device, not an unmeasurable one`.
-
-  What the pair of tests leaves is narrower and is named in both builds rather
-  than left to be found: one stall followed by a fragment between about 290ms
-  and the band floor is still counted and still costs one tier, which the next
-  healthy window hands back. That shape is a tab switch of a second or two,
-  where a spell behind another window delivers the run of stalls the count
-  reads. Two cases cover it in `test/performance-mode.test.mjs` - the fragment
-  walked across the whole stretch after a run of stalls, and the 283ms boundary
-  either side with the window that gives the tier back. This entry first
-  published the reason the hole was invisible as "nothing in the suite fed a
-  short fragment after a stall before", which the file contradicts: the band
-  edge of `the partial frame on the way back from a stall is not a sample
-  either` feeds one stall and then 649.35ms, a thousandth under the floor, and
-  pins it counted. What no case did was carry a counted fragment on into a
-  closed window, so the tier one costs went unmeasured - and that cost is the
-  figure the 283ms boundary turns on.
-
-- `NEON_MAGENTA` was the one drawn index the light re-inking left behind. The
-  release took the six chromatic bright indices below their base ones and left
-  the named neons where they were, and one neon is drawn: `WARP_WALLS` carries
-  the tunnel's `BLUE` band across to `NEON_MAGENTA` for a warp, between
-  `MAGENTA` at the far wall and `BRIGHT_MAGENTA` one band in. `BRIGHT_MAGENTA`
-  moved and `NEON_MAGENTA` did not, so the light warp ramp read 507, 393, 602,
-  602 and 676 in channel distance from the paper against dark's 340, 510, 595,
-  595 and 765: the rung one step in from the far wall was 114 quieter than the
-  far wall itself and 209 quieter than the rung ahead of it, where dark climbs
-  the whole way.
-
-  The light value of a drawn neon is now a rung of that ramp, and the comment
-  says so. `201` becomes `#520053`, which reads 563 and makes the light ramp
-  climb as dark's does. The arithmetic behind the choice is recorded with it,
-  because it is three units short of comfortable: `MAGENTA` and
-  `BRIGHT_MAGENTA` are 95 apart in light against 255 in dark, while two steps at
-  the 49 the separation floor below asks for need 98, so no value at the
-  neighbours' own hue can clear the floor on both sides. `#520053` buys the
-  margin from hue instead - pure magenta with no green in it, which is what
-  `#ff00ff` is in dark - reading 56 from `MAGENTA` and 55 from
-  `BRIGHT_MAGENTA`. On paper it is
-  12.66:1 between their 10.02:1 and 14.54:1, so contrast orders the ramp the
-  same way channel distance does.
-
-  The comment above the neons claimed each was set "to the same value as the
-  base colour it echoes", which was never true of any of the five. It now says
-  which one is drawn and what its value is for, and says that the other four are
-  drawn nowhere in either build - nothing references `C.NEON_CYAN`,
-  `C.NEON_GREEN`, `C.NEON_RED` or `C.ORANGE` - so each is left as the tint one
-  step off its base that all five used to be. What a light value for one of
-  those should be is a question for whatever first draws it.
-
-- One contrast figure was a heading weight in one file and a strong-text weight
-  in two others. `#00343a` at 12.10:1 is why the site stopped quoting
-  `LIGHT_INK[14]`, and `docs/assets/style.css` called it "a heading weight
-  rather than a rule weight" while `DESIGN_LANGUAGE.md` and this file both
-  called it "a strong-text weight". The design file's own light table puts
-  headings at 7.52:1 and strong text at 16.98:1, so 12.10:1 matches neither row
-  and sits between them, and a reader checking either sentence against the table
-  found the other contradicting it. All three now say it measured rather than
-  labelled: the index is 12.10:1 against the 4.88:1 of the rule it replaced,
-  which is two and a half times the weight the prose was ruled at and heavier
-  than the 7.85:1 the body text is set in. The entry for `1.0.0-alpha.0.9.2` is
-  corrected in place, since it is one of the three places that disagreed.
-
-### Added
-
-- A separation floor over every ink the game draws with, in
-  `test/browser-shell.test.mjs`. `light mode keeps a bright ink louder than its
-  base` compares an ink with its paper, once per pair, so nothing compared two
-  inks with each other - and the re-inking closed five of light mode's six
-  tightest pairs to between a half and a third of what they had been: 127 to 52,
-  175 to 53, 114 to 56, 215 to 56, 152 to 58. Every one still reads and all of
-  them were checked in chromium; the defect was that the next re-inking could
-  close one of those margins to nothing and the suite would pass.
-
-  `MIN_INK_SEPARATION` is 49, which admits the current palette exactly rather
-  than buying margin back, and the pair that sets the floor is the reason:
-  `BRIGHT_WHITE` against `DARK_BLUE` at 49, which the barrel roll puts on screen
-  together when the white hull crosses a row of `DARK_BLUE` floor dots. Neither
-  ink has been moved by any release, so 49 is not a margin some change spent -
-  it is what this palette has always been at its tightest, on a screen that
-  reads. Dark's tightest drawn pair is 75, and both figures are named rather
-  than only bounded. This entry first published the floor as 48, which admitted
-  a palette a unit tighter than the one it was written for; it is corrected in
-  place by `1.0.0-alpha.0.9.4`, which also records why 49 is the figure.
-
-  The set of drawn indices is derived from the page's own `C.` references rather
-  than listed, so a colour a later drawing site reaches for joins the walk
-  without the test being touched. Six of the twenty-four named colours go unused
-  today, and they are exactly the ones the derivation leaves out. Line comments
-  are stripped before the scan, which is not tidiness: the comment above the
-  neons names the four nothing draws in order to say that nothing draws them, so
-  a scan over the raw page reads all four as drawn.
-
-- The warp ramp's ordering, walked in both schemes. It is the one ordering a
-  base-and-bright pair cannot reach, and the reason `NEON_MAGENTA` went
-  unchecked - the second rung is in no pair. `the light warp ramp climbs the way
-  dark's does` reads the five rungs through `warpWallColor` and asserts each is
-  louder than the one behind it, with the equal step allowed because two rungs
-  are literally the same colour. The plain wall ramp is deliberately not walked:
-  dark runs 95, 170, 425, 340, 595, because the depth bands are also doing hue.
-
-- The provenance of every colour the documentation site declares, against the
-  game's own palette rather than against a table of hex values. The release
-  decided two things that pull against each other and asserted neither: light
-  `--link` and `--rule` stop tracking the game, because the index they quoted
-  would rule ten pages of prose in near-black, while `--ship-hull` and
-  `--ship-wing` keep tracking it, because that drawing is a picture of the
-  game's ship. `test/docs-site.test.mjs` reads the stylesheet through
-  `styleSheet` and pinned a great deal of geometry with no colour assertion at
-  all, so a later reader meeting `DESIGN_LANGUAGE.md`'s opening claim - "Nothing
-  here was invented for the site" - could re-sync the two properties in one edit
-  and the suite would pass.
-
-  Both `:root` blocks are now walked against `loadBrowserEngine`'s `ANSI256` and
-  `LIGHT_INK`: each colour either equals the named index it is quoted from, or
-  is listed as one the site chose for itself and has to equal no named colour at
-  all. Nothing in those two blocks escapes the table. This entry first published
-  that as "a colour added to the stylesheet cannot carry an unrecorded
-  provenance", which was the broader claim and was not what the walk checked -
-  it resolved one block per scheme, so a colour in a later block escaped it.
-  `1.0.0-alpha.0.9.4` widens the walk to every block and the broader sentence
-  holds from there.
