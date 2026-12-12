@@ -8,38 +8,51 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
-### Code Review Override - the other half of the counted row's origin
+### Code Review Override - the bar's own margin in the axis the room test does not use
 
 #### Found Issues
 
-- [ ] The bar's own horizontal margin is the half of the shared-origin premise nothing reads
-  - **Issue**: 0.16.20 closed the cap half of the premise at
-    `test/docs-site.test.mjs:1304-1328` - `bounds[0] + 1 <= capped`, so a cap
-    narrowed under the row now fails. The premise the comment beside the brand
-    states at 1232-1234 has a second half in the same line of the sheet: "the
-    row is under the 1100px `.nav-bar` caps itself to, so `margin: 0 auto` adds
-    nothing". The cap is read; the `margin` beside it is not, and nothing else
-    in the suite reads it - the zero-margin walk in `docs: the bar draws the
-    height --bar declares, and the offsets clear it` lists `.menu`, `.sub` and
-    `.menu li`, and not the bar. A stated horizontal margin moves the bar's
-    content-box origin off the row's origin while leaving both terms of
-    `ROOM = bounds[0] + 1 - start` exactly where they are, which is the same
-    shape of failure the cap had. Verified: with `.nav-bar` at `margin: 0 40px`
-    and the 1100px cap left alone, all 1,002 tests pass and the case still
-    reports 701.37px of start and 249.63px of room for a budget of 24, while a
-    browser draws the bar from x=40 - the Development panel starts at 741.37px
-    with 209.63px to the 951px row's right edge, a real budget of 19. The
-    longest entry written is the 22-character `Contrast as arithmetic`, which
-    the sheet then draws to 972.84px: 21.84px past an edge nothing can scroll
-    to, and 61.84px past the bar's own right edge at 911px. `margin-left: 40px`
-    or a `width` stated under the row does the same thing.
-  - **Goal**: read the bar's inline margin where the cap is now read, and hold
-    it to what the premise needs - `auto`, which resolves to nothing once the
-    cap assertion above has passed, or a zero length; any other stated length
-    makes the premise false. The cap assertion and every figure in the case are
-    right as they stand and do not move, and the comment at 1304 should say
-    which of the two halves it covers once both are read.
-  - From: Code Review Override - the other half of the counted row's origin
+- [ ] The bar's block margin is the height premise nothing reads
+  - **Issue**: 0.16.21 read `.nav-bar`'s inline margin at
+    `test/docs-site.test.mjs:1344-1356`, which closes the premise `docs: no
+    dropdown entry is written past the room its panel has` rests on. The other
+    axis of that same `margin: 0 auto` lands in a different premise, in `docs:
+    the bar draws the height --bar declares, and the offsets clear it`, and
+    nothing reads it. `around` at 1423-1426 is the bar's `padding-top`, its
+    `padding-bottom` and `.nav`'s `border-bottom` width, and `framing` at
+    728-733 takes padding and border and no margin at all, so neither the bar's
+    own block margin nor any child's reaches the figure the walk compares with
+    `--bar`. The zero-margin walk at the top of the same case stops it for
+    `.menu`, `.sub` and `.menu li`, which is the prose rhythm reaching the
+    lists, and not for the bar. `.nav` is `position: fixed`, so it is a block
+    formatting context and a child's block margin cannot collapse out of it -
+    it is drawn height. Verified: with `.nav-bar` at `margin: 8px auto` and
+    nothing else touched, all 23 cases in `test/docs-site.test.mjs` pass and
+    the walk goes on reporting 60px against the 60px wide `--bar` declares,
+    while a browser draws `.nav` 76px tall. `--clear` is `calc(var(--bar) +
+    var(--s2))`, 68px, so `assert.ok(clear > drawn)` at 1463 compares 68
+    against the walk's 60 and passes while the real bar is 8px taller than the
+    offset meant to clear it; `html { scroll-padding-top }` and `.wrap`'s
+    `padding-top` both read `--clear`, so every in-page anchor and the top of
+    the page frame land under the bar. That is the same failure
+    `TODO-archive.md:1235` recorded as "The fixed bar is 83px on a desktop, not
+    the 50px `--bar` declares", at 8px instead of 33px and with the suite
+    green. The narrow layout's 50px `--bar` and 58px `--clear` take it the same
+    way.
+  - **Goal**: read the bar's own block margin where `around` reads its padding,
+    and hold it to nothing - `auto`, which is zero on this axis for a box that
+    is not absolutely positioned, or a zero length - so a stated top or bottom
+    length fails here rather than leaving `--bar` and `--clear` describing a bar
+    the site stopped drawing. Follow the shape the inline pair already uses at
+    1344-1356: the longhand where one is stated, otherwise the side out of the
+    `margin` shorthand by `side`'s one-to-four order, and the assertion message
+    naming the side and the length. `around` and every figure in the case are
+    right as they stand and do not move, and the comment above the zero-margin
+    walk should say that the three selectors it lists are the prose rhythm
+    reaching the lists and that the bar's own margin is read separately. This
+    is the bar's own box only; a child's margin is `framing`'s to answer and
+    `framing` is read by other cases, so leave it alone.
+  - From: Code Review Override - the bar's own margin in the axis the room test does not use
 
 ## Quick Wins
 
@@ -74,38 +87,8 @@ assertions stay in `test/`.
 Finished items, archived from `## Current` with the `From:` line recording
 the roadmap section each one came from.
 
-> 273 earlier items in `TODO-archive.md`, newest last.
+> 274 earlier items in `TODO-archive.md`, newest last.
 
-- [x] Three engine and parity cases still call the pause label's alternation a pulse
-  - **Issue**: 0.16.18 brought `test/palette-contrast.test.mjs`'s five
-    references into step with the rename `drawPauseOverlay` took in 0.16.17,
-    and the item scoped itself to that file, so nine more went untouched one
-    file over. `test/browser-engine.test.mjs` says at line 402 that "the label
-    alternates between two inks rather than pulsing" and then names its own
-    case `the PAUSED label still pulses across paused frames` at line 337,
-    with "The label pulse is the one thing meant to move" at 263 and "Sweep a
-    full pulse cycle" at 345. `test/terminal-engine.test.mjs` carries that
-    same comment at 239 and that same test name at 248.
-    `test/parity.test.mjs` has "the PAUSED label pulses in both builds and
-    nothing else may" at 680, "Long enough to cross the label pulse trough" at
-    695, "pass whether the label pulsed or not" at 697, and the assertion
-    message `the PAUSED label should still be pulsing` at 708. Nine sites, two
-    of them test names and one an assertion message, all three printed on
-    every run - so the loudest statement the suite makes about this label is
-    the one the repository spent two versions retiring, and one file states
-    both readings four hundred lines apart. Nothing fails: `phase > 0.3`
-    picks between BRIGHT_YELLOW and BRIGHT_WHITE, measured at 1.047:1 rung to
-    rung, which is the swing that made "pulse" the wrong word for it.
-  - **Goal**: bring the nine into step with `drawPauseOverlay` in both builds
-    and with `test/browser-engine.test.mjs:395-404`, the two test names and
-    the assertion message included - "alternation" or "alternates" for the two
-    rungs, "period" for a share of the cycle. Leave every other `pulse` in the
-    three files exactly as it is: `test/parity.test.mjs:101-108` is
-    `TUNNEL_PULSE_RATE` by name, `test/browser-engine.test.mjs:318` is the
-    four prompt pulses, and each of those swings a bright ink against its own
-    dim one, which is the brightness the word is for here. This is the pause
-    label's nine references and not a rename across three files.
-  - From: Code Review Override - the word the pause label kept outside one file
 - [x] The probe's staircase paragraph says the onset only ever jumps outward
   - **Issue**: `test/probes/overlay-anchor.mjs:65-72` gives the shape of the
     onset as "the onset walks a few pixels inward as the window grows taller
@@ -192,3 +175,31 @@ the roadmap section each one came from.
     rest of the comment is accurate and does not move: the second paragraph's
     "Two readings stay restated" is right, and so is every figure in both.
   - From: Code Review Override - what the counted dropdown row leaves unstated
+- [x] The bar's own horizontal margin is the half of the shared-origin premise nothing reads
+  - **Issue**: 0.16.20 closed the cap half of the premise at
+    `test/docs-site.test.mjs:1304-1328` - `bounds[0] + 1 <= capped`, so a cap
+    narrowed under the row now fails. The premise the comment beside the brand
+    states at 1232-1234 has a second half in the same line of the sheet: "the
+    row is under the 1100px `.nav-bar` caps itself to, so `margin: 0 auto` adds
+    nothing". The cap is read; the `margin` beside it is not, and nothing else
+    in the suite reads it - the zero-margin walk in `docs: the bar draws the
+    height --bar declares, and the offsets clear it` lists `.menu`, `.sub` and
+    `.menu li`, and not the bar. A stated horizontal margin moves the bar's
+    content-box origin off the row's origin while leaving both terms of
+    `ROOM = bounds[0] + 1 - start` exactly where they are, which is the same
+    shape of failure the cap had. Verified: with `.nav-bar` at `margin: 0 40px`
+    and the 1100px cap left alone, all 1,002 tests pass and the case still
+    reports 701.37px of start and 249.63px of room for a budget of 24, while a
+    browser draws the bar from x=40 - the Development panel starts at 741.37px
+    with 209.63px to the 951px row's right edge, a real budget of 19. The
+    longest entry written is the 22-character `Contrast as arithmetic`, which
+    the sheet then draws to 972.84px: 21.84px past an edge nothing can scroll
+    to, and 61.84px past the bar's own right edge at 911px. `margin-left: 40px`
+    or a `width` stated under the row does the same thing.
+  - **Goal**: read the bar's inline margin where the cap is now read, and hold
+    it to what the premise needs - `auto`, which resolves to nothing once the
+    cap assertion above has passed, or a zero length; any other stated length
+    makes the premise false. The cap assertion and every figure in the case are
+    right as they stand and do not move, and the comment at 1304 should say
+    which of the two halves it covers once both are read.
+  - From: Code Review Override - the other half of the counted row's origin
