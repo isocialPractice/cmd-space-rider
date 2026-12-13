@@ -1,6 +1,49 @@
 # Changelog
 
-> 37 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 38 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.22] - 2026-12-13
+
+### Fixed
+
+- **The bar's own block margin was the height premise nothing read.** 0.16.21
+  closed the inline half of `margin: 0 auto`, which is the premise `docs: no
+  dropdown entry is written past the room its panel has` rests on. The other
+  axis of that same line lands in a different premise, in `docs: the bar draws
+  the height --bar declares, and the offsets clear it`, and nothing read it:
+  `around` is the bar's `padding-top`, its `padding-bottom` and `.nav`'s
+  `border-bottom` width, `framing` takes padding and border and no margin at
+  all, and the zero-margin walk at the top of that case lists `.menu`, `.sub`
+  and `.menu li` - the prose rhythm reaching the lists - and not the bar. `.nav`
+  is `position: fixed`, so it is a block formatting context and a child's block
+  margin cannot collapse out of it: a stated top or bottom length on the bar is
+  drawn height, as surely as the padding beside it in the same shorthand.
+  Verified: with `.nav-bar` at `margin: 8px auto` and nothing else touched, all
+  23 cases in `test/docs-site.test.mjs` passed and the walk went on reporting
+  60px against the 60px `--bar` declares, while a browser draws `.nav` 76px
+  tall. `--clear` is `calc(var(--bar) + var(--s2))`, 68px, so `clear > drawn`
+  compared 68 against the walk's 60 and passed while the real bar was 8px taller
+  than the offset meant to clear it; `html { scroll-padding-top }` and `.wrap`'s
+  own `padding-top` both read `--clear`, so every in-page anchor and the top of
+  the page frame landed under the bar with the case green. That is the same
+  failure `TODO-archive.md:1235` recorded as "The fixed bar is 83px on a desktop,
+  not the 50px `--bar` declares", at 8px instead of 33px and with the suite
+  passing. The narrow layout's 50px `--bar` and 58px `--clear` take it the same
+  way. Both block sides are now read where `around` reads the padding, in the
+  shape the inline pair already uses - the longhand where one is stated,
+  otherwise the side out of the `margin` shorthand by CSS's own one-to-four
+  order - and held to the two values the drawn height allows: `auto`, which is
+  zero on this axis for a box that is not absolutely positioned, or a zero
+  length. Verified to fail that way in both forms: `margin: 8px auto` reports
+  the bar drawing 8px taller than the walk counts, and `margin-bottom: 6px`
+  reports 6px, each naming the side and the length and saying that `--bar` and
+  `--clear` describe a bar the site stopped drawing. `around` and every figure in
+  the case are unchanged, and the comment above the zero-margin walk now says
+  that the three selectors it lists are the prose rhythm reaching the lists and
+  that the bar's own margin is read separately. A child's margin is still
+  `framing`'s to answer and is left alone. `docs/development.html` names the
+  block margin beside the height it is held against in its list of what the site
+  is checked for as text.
 
 ## [1.0.0-alpha.0.16.21] - 2026-12-12
 
@@ -4742,53 +4785,3 @@
   rather than the one, and says why `glyph-tuning` is still reading a real
   engine despite flying nothing: arithmetic restated from a copy drifts from the
   page exactly as a staged flight drifts from the game.
-
-## [1.0.0-alpha.0.9.5] - 2026-10-13
-
-### Fixed
-
-- The dark half of the band coverage reading was published as five figures for a
-  ramp with four bands. `1.0.0-alpha.0.9.4` gave light as "the four bands cover
-  14%, 29%, 75% and 86% of their cells" and then dark as "14%, 30%, 77%, 86% and
-  88%", while `drawTunnel` cuts the play area at `t` of 0.2, 0.5 and 0.8 and
-  draws the four bands those make in four glyphs. So the fifth dark figure
-  belonged to nothing either sentence named, and the conclusion it was offered
-  for - that the coverage is a property of the glyph and the font rather than of
-  the scheme - rested on a comparison between two lists of different lengths. A
-  reader could not tell which dark figure paired with light's 29%, nor what the
-  extra one had measured.
-
-  The entry now gives dark as 14%, 30%, 77% and 86%, and the item text in
-  `TODO.md` that the figures came from is corrected to the same four. Those are
-  the four the reading supports: against light's they are out by 0, 1, 2 and 0
-  points, which is the closest pairing any four of the five admit, and both
-  lists climb. The 88% is dropped rather than explained, and deliberately
-  without a guess at which sample it was - re-reading it needs chromium, which
-  this project has so far declined, and nothing in the repository can rebuild
-  the percentages, so what it measured is not recoverable from here. What the
-  figures were quoted to establish is unaffected: it turns on coverage spanning
-  a factor of 8.2 against the inks' 1.33, which the four give.
-
-- An assertion in the new band map could not fail. `each depth band of the
-  tunnel is drawn in its own shade glyph` closed on
-  `assert.equal(byBand.size, WALL_RAMP.length, ...)`, under a message naming "a
-  band the figures count was not reached at 80x24", and by the time that line
-  was evaluated the state it describes had already been rejected twice over.
-  `bandOf` returns only 0 through 3, so `byBand` can hold no fifth key however
-  the renderer is changed, and the `WALL_RAMP.forEach` directly above it
-  requires each of those four bands to come back as exactly one glyph - which an
-  absent band fails first, comparing `[]` against `[glyph]`. There was no input
-  that reached the equality with anything but 4.
-
-  The check is now read before the per-band assertions instead of after them,
-  which is the only position it can fail from, and it compares the band keys it
-  collected against `WALL_RAMP`'s indices rather than counting them. Ordering it
-  first also puts the right name on the failure: an unreached band is now
-  reported as a band that was not reached, where the per-band assertion reports
-  it as a glyph that came back empty. Confirmed by making a band unreachable -
-  moving the test file's own third boundary to 0.999, which no row at 80x24
-  crosses - whereupon the new assertion fails in both builds with "the ramp's
-  bands came back as [0,1,2] rather than all four" and the per-band message does
-  not appear. A fifth band cut inside an existing one is still the per-band
-  loop's to catch, where the band holding it comes back carrying two glyphs, and
-  the comment says so rather than leaving the stronger reading available.

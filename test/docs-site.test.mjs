@@ -1396,6 +1396,11 @@ test('docs: the bar draws the height --bar declares, and the offsets clear it', 
   // height: the bar drew 83.09px against the 50px --bar declared, and the
   // scroll offset picked to clear 50px parked seven of the nav's eight in-page
   // anchors underneath it.
+  //
+  // The three selectors below are that reach and only that - the prose rhythm
+  // arriving at `.menu`, `.sub` and `.menu li`, which state a margin of their own
+  // to stop it. The bar's own block margin is a different box and is not in this
+  // walk; it is read beside `around` below, where its padding is.
   for (const selector of ['.menu', '.sub', '.menu li']) {
     const decl = style.declarationsFor(selector);
     assert.ok(
@@ -1423,6 +1428,49 @@ test('docs: the bar draws the height --bar declares, and the offsets clear it', 
   const around = px(side(navBar.padding, 'top'), '.nav-bar padding-top')
     + px(side(navBar.padding, 'bottom'), '.nav-bar padding-bottom')
     + px(borderWidth(style.declarationsFor('.nav')['border-bottom']), '.nav border-bottom width');
+
+  // The bar's own block margin, which lands in the drawn height exactly as the
+  // padding beside it in the same shorthand does, and which `around` does not
+  // read. `.nav` is `position: fixed`, so it is a block formatting context and a
+  // child's block margin cannot collapse out of it - a stated top or bottom
+  // length here is drawn height. Nothing else in the suite reads it: the
+  // zero-margin walk at the top of this case lists `.menu`, `.sub` and
+  // `.menu li` and not the bar, `around` takes padding and the nav's border and
+  // no margin at all, and `framing` takes padding and border too. The only other
+  // reading of this one line of the sheet is the inline half, in `docs: no
+  // dropdown entry is written past the room its panel has`, which answers for
+  // the row and not for the height.
+  //
+  // So neither axis of `margin: 0 auto` reached the figure `barIn` compares with
+  // --bar. With the bar at `margin: 8px auto` and nothing else touched, the walk
+  // went on reporting 60px against the 60px --bar declares while a browser drew
+  // `.nav` 76px tall; --clear is `calc(var(--bar) + var(--s2))`, so `clear >
+  // drawn` compared 68 against 60 and passed while the real bar was 8px taller
+  // than the offset meant to clear it, and `scroll-padding-top` and `.wrap`'s
+  // own padding-top both read --clear, so every in-page anchor and the top of
+  // the page frame landed under the bar with this case green. That is
+  // TODO-archive.md:1235's "the fixed bar is 83px on a desktop, not the 50px
+  // --bar declares" again, at 8px rather than 33px and with the suite passing.
+  // The narrow layout's 50px --bar and 58px --clear take it the same way.
+  //
+  // `auto` is zero on this axis for a box that is not absolutely positioned, so
+  // it and a zero length are the two values the drawn height allows; any other
+  // stated length is height nothing counts. Read as the inline pair is read -
+  // the longhand where one is stated, otherwise the side out of the `margin`
+  // shorthand by CSS's own one-to-four order. This is the bar's own box only; a
+  // child's margin is `framing`'s to answer.
+  const blockMargin = (which) => {
+    const declared = String(navBar[`margin-${which}`] ?? side(navBar.margin ?? '0', which)).trim();
+    return { declared, inset: declared === 'auto' ? 0 : px(declared, `.nav-bar margin-${which}`) };
+  };
+  for (const which of ['top', 'bottom']) {
+    const { declared, inset } = blockMargin(which);
+    assert.equal(
+      inset, 0,
+      `.nav-bar states margin-${which}: ${declared}, so the bar draws ${inset}px taller than the `
+      + 'walk below counts and --bar and --clear both describe a bar the site stopped drawing'
+    );
+  }
 
   /** What the bar draws in a layout, and which child decided it. */
   function barIn(layout) {
