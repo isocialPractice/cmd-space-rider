@@ -211,8 +211,10 @@ One size on the site is off this scale, and it is the only one:
   with `--s2` above and below it inside a 1px border, sitting in the bar's own
   `--s2` padding, under its 2px bottom border - 60px. Narrow the menu is not in
   the bar at all but hangs off the bottom of it, so the bar is the MENU button
-  instead and comes to `--s7` plus 2px, 50px. Every term is a token the thing
-  itself uses, so the declared height and the drawn one move together.
+  instead, read the same way: the button's own 14px line box with `--s2` above
+  and below it inside a 1px border, in the bar's own `--s2` padding, under the
+  nav's 2px bottom border - 50px. Every term is a token the thing itself uses, so
+  the declared height and the drawn one move together.
 
   It was one figure for a while, and the wide layout was never that figure: the
   nav's lists are lists, so the prose rhythm meant for body paragraphs reached
