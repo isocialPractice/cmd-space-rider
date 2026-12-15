@@ -825,7 +825,42 @@ function declIn(layout, ...selectors) {
 
   const decl = {};
   for (const { rule } of matched) Object.assign(decl, rule.declarations);
+  // Recorded while `boxesRead` below is holding the door open, so the boxes a
+  // bar child's height is read from are known from the reading itself.
+  const asked = selectors.join(' + ');
+  readingBoxes?.set(asked, { named: asked, decl });
   return decl;
+}
+
+/**
+ * The boxes read while one bar child's height was computed, keyed by the
+ * selectors each was asked for.
+ *
+ * `BAR_CHILDREN` names the bar's children; the functions in it reach past those
+ * children to the boxes that decide each one - `.brand svg` for the mark,
+ * `.menu a` and the two caret shapes for the tallest entry - and a block margin
+ * stated on one of those is drawn bar height that no sum here counts. Those
+ * selectors are not listed a second time beside the table, because the table is
+ * already the one statement of them and a list written beside it is the thing
+ * that drifts. `declIn` is the single door every one of those boxes is read
+ * through, so the reading is what names them.
+ *
+ * Keyed by the selectors the caller named, which folds the two `declIn` calls
+ * behind a `controlHeight` - its line box and its framing - back into the one
+ * box they are, and keeps the pair `('.has-sub > button', '.has-sub >
+ * .sub-toggle')` apart from the button read on its own: the cascade answers
+ * differently for the two, and the sum reads both.
+ */
+let readingBoxes = null;
+
+function boxesRead(read) {
+  const outer = readingBoxes;
+  readingBoxes = new Map();
+  try {
+    return { height: read(), boxes: [...readingBoxes.values()] };
+  } finally {
+    readingBoxes = outer;
+  }
 }
 
 /**
@@ -920,10 +955,11 @@ function classOf(tag) {
  * own padding and border are added around it.
  *
  * A stylesheet read as text cannot work this out: it would have to know that the
- * brand holds a sized mark beside its text and that the menu is a row of
- * controls. So it is stated here - and the walk below asserts this table names
- * exactly the children the markup holds, so a fourth child added to the bar
- * fails rather than being quietly left out of the maximum.
+ * brand holds a sized mark beside its text and that the menu is a row of list
+ * items each holding a control. So it is stated here - and the walk below
+ * asserts this table names exactly the children the markup holds, so a fourth
+ * child added to the bar fails rather than being quietly left out of the
+ * maximum.
  */
 const BAR_CHILDREN = {
   // The mark and the text beside it, whichever is taller. Both are --s5 today,
@@ -937,10 +973,35 @@ const BAR_CHILDREN = {
   // at zero below - so its height is the tallest entry in it. The three shapes
   // an entry can take are folded rather than assumed equal; the caret test above
   // asserts two of them match, and this does not rest on that holding.
+  //
+  // Plus the `li` each of those controls sits in, which is the box `.menu`
+  // actually lays out: `.menu` is the flex container and `.menu > li` is the flex
+  // item, so the line's cross size is the `li`'s margin box and the control
+  // inside it is one element further in. The control's own margin is read in the
+  // walk below, off the boxes this function was seen to read; the `li`'s box was
+  // read by nothing at all. Verified: with `.menu > li { padding-top: 8px }` and
+  // nothing else touched, all 23 cases here passed and the wide walk went on
+  // reporting 60px against the 60px --bar declares, while the entry's box is 50px
+  // and `.nav` draws 68px - exactly the 68px --clear resolves to, so the --s2 gap
+  // picked to sit under the bar was gone and an anchored heading landed flush
+  // against it; at 16px the bar is 76px and the heading is under it.
+  // `border-top: 2px solid` took it the same way, and `margin-top: 8px` took it
+  // through the margin half with the same 23 cases green.
+  //
+  // Both selector strings, because the sheet names this one box two ways - the
+  // child combinator at the nav block and the descendant form in the one rule
+  // that stops the prose rhythm - and `declIn` folds the rules whose selector
+  // list holds the caller's selector whole, so a reader naming one of them misses
+  // everything stated through the other. Naming both also puts the box in
+  // `readingBoxes`, so the margin half comes from the same reading as every other
+  // box here rather than from a second list.
   '.menu': (layout) => Math.max(
     controlHeight(layout, '.menu a'),
     controlHeight(layout, '.has-sub > button'),
     controlHeight(layout, '.has-sub > button', '.has-sub > .sub-toggle'),
+  ) + framing(
+    declIn(layout, '.menu > li', '.menu li'),
+    `${layout} .menu > li + .menu li`,
   ),
 };
 
@@ -1400,10 +1461,10 @@ test('docs: the bar draws the height --bar declares, and the offsets clear it', 
   // The three selectors below are that reach and only that - the prose rhythm
   // arriving at `.menu`, `.sub` and `.menu li`, which state a margin of their own
   // to stop it. It asserts a margin is declared at all, which is that premise and
-  // not the height one. The margins that are drawn bar height - the bar's own and
-  // each child's - are a different question, and neither is in this walk: both are
-  // read inside `barIn` below, in the layout being walked, where the bar's own
-  // padding is.
+  // not the height one. The margins that are drawn bar height - the bar's own,
+  // each child's, and each box a child's own height is read from - are a different
+  // question, and none of the three is in this walk: all of them are read inside
+  // `barIn` below, in the layout being walked, where the bar's own padding is.
   for (const selector of ['.menu', '.sub', '.menu li']) {
     const decl = style.declarationsFor(selector);
     assert.ok(
@@ -1547,7 +1608,45 @@ test('docs: the bar draws the height --bar declares, and the offsets clear it', 
         );
       }
 
-      const height = BAR_CHILDREN[selector](layout) + framing(decl, selector);
+      // And the block margin of every box that child's own height is read from,
+      // which is a depth further down than the pair above reaches. The box each
+      // child is measured as is not its own: `BAR_CHILDREN` reads `.brand svg`
+      // for the mark, and `controlHeight` for `.menu a`, `.has-sub > button` and
+      // the caret pair - and `controlHeight` is the line box plus `framing`,
+      // which is padding and border and no margin at all. So a margin stated on
+      // a control inside a bar child was drawn bar height that nothing read:
+      // `.menu > li` is a flex item of `.menu` and its height is the entry's
+      // margin box, and the mark and the text in `.brand` are flex items of the
+      // brand. Verified: with `.menu a { margin-top: 8px }` and nothing else
+      // touched, all 23 cases here passed and the wide walk went on reporting
+      // 60px against the 60px --bar declares, while the entry's margin box is
+      // 50px and `.nav` draws 68px - exactly the 68px --clear resolves to, so the
+      // --s2 gap picked to sit under the bar was gone and an anchored heading
+      // landed flush against it; at 16px the bar is 76px and the heading is under
+      // it. `.has-sub > button { margin-top: 8px }` took it the same way on the
+      // caret, and `.brand svg { margin-top: 24px }` took the brand to a 48px
+      // line and the bar to 66px with the same 23 cases green.
+      //
+      // The boxes are the ones the reading itself named, per `boxesRead`, rather
+      // than a list beside `BAR_CHILDREN`: the table already states the children
+      // and the comparison above already asserts it names exactly the ones the
+      // markup holds. `auto` is allowed here on the same reading as the
+      // children's - it adds nothing to a flex line's cross size - and `framing`
+      // gains no margin term, for the reason the pair above records.
+      const { height: content, boxes } = boxesRead(() => BAR_CHILDREN[selector](layout));
+      for (const box of boxes) {
+        for (const which of ['top', 'bottom']) {
+          const { declared, inset } = blockMargin(box.decl, `${layout} ${box.named}`, which);
+          assert.equal(
+            inset, 0,
+            `the ${layout} layout's ${box.named} states margin-${which}: ${declared}, and `
+            + `${selector}'s height is read from it, so the bar's line is ${inset}px taller than `
+            + 'this walk counts and --bar and --clear both describe a bar the site stopped drawing'
+          );
+        }
+      }
+
+      const height = content + framing(decl, selector);
       if (height > tallest.height) tallest = { selector, height };
     }
     assert.ok(tallest.selector, `the ${layout} bar shows none of its children`);
