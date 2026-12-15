@@ -219,7 +219,15 @@ One size on the site is off this scale, and it is the only one:
   It was one figure for a while, and the wide layout was never that figure: the
   nav's lists are lists, so the prose rhythm meant for body paragraphs reached
   them and put 24px of margin inside a bar that declared 50px and drew 83px.
-  The nav states its own spacing now.
+  The nav states its own spacing now, and a margin is read wherever one would be
+  drawn into that height: the bar's own box, each of the three children the line
+  is the tallest of, and each box one of those children is measured as - the
+  brand's mark beside its text, the list item the menu lays out, and the entry
+  and caret button inside it. A margin on any of them is height the declared
+  figure does not name, so each is held to `auto` or to nothing at the depth its
+  height is read, and the list item's own padding and border are added there too,
+  since the menu's line is as tall as that box and not as tall as the control
+  inside it.
 
 - **What has to clear the bar reads the bar.** `--clear` is `--bar` plus a
   `--s2` gap, and both the scroll offset for an in-page anchor and the page

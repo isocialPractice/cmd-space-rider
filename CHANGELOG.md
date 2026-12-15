@@ -1,6 +1,91 @@
 # Changelog
 
-> 39 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 40 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.24] - 2026-12-15
+
+### Fixed
+
+- **A control's block margin inside a bar child was bar height nothing counted.**
+  0.16.23 held every direct child of `.nav-bar` to a zero block margin in `docs:
+  the bar draws the height --bar declares, and the offsets clear it`, which closes
+  the margin on `.brand`, `.nav-toggle` and `.menu`. The box each of those children
+  is measured as is not its own, though: `BAR_CHILDREN` reads `.brand svg` for the
+  mark, and `controlHeight` for `.menu a`, `.has-sub > button` and the caret pair,
+  and `controlHeight` is the line box plus `framing` - padding and border, and no
+  margin, its own comment naming the three things it takes. So a margin stated on
+  a control inside a bar child was drawn bar height that no walk read: `.menu > li`
+  is a flex item of `.menu` and its height is the entry's margin box, and the mark
+  and the text in `.brand` are flex items of the brand. Verified: with
+  `.menu a { margin-top: 8px }` added to `docs/assets/style.css` and nothing else
+  touched, all 23 cases in `test/docs-site.test.mjs` passed and the wide walk went
+  on reporting 60px against the 60px `--bar` declares, while the entry's margin box
+  is 50px and `.nav` draws 68px - exactly the 68px `--clear` resolves to, so the
+  `--s2` gap picked to sit under the bar was gone and an anchored heading landed
+  flush against it, and at 16px of margin the bar is 76px and the heading is under
+  it. `.has-sub > button { margin-top: 8px }` took it the same way on the caret,
+  and `.brand svg { margin-top: 24px }` took the brand to a 48px line and the bar
+  to 66px with the same 23 cases green. The block margin of every box a bar child's
+  height is read from is now held to nothing where that height is read, beside the
+  pair that holds the child's own. The boxes are derived rather than listed beside
+  `BAR_CHILDREN`: `declIn` is the single door each of them is read through, so it
+  records the selectors it was asked for while `boxesRead` holds that recording
+  open around one child's height function, and the table stays the one statement of
+  the children - which the walk already asserts names exactly the ones the markup
+  holds, so a second hand-written list would be the thing that drifts. They are
+  keyed by the selectors the caller named, which folds a `controlHeight`'s two
+  reads back into the one box they are and keeps the caret pair apart from the
+  button read alone, since the cascade answers differently for the two and the sum
+  reads both. Read per layout with `declIn`, the way the children's own pair is,
+  and `framing` gains no margin term for the reason 0.16.23 recorded: the
+  caret-box case and the dropdown room walk both read it to compare boxes a margin
+  is no part of. `auto` stays allowed on the same reading as the children's - it
+  adds nothing to a flex line's cross size - and all four forms were verified to
+  fail where they should: `.menu a`, `.has-sub > button`, `.has-sub > .sub-toggle`
+  and `.brand svg` each report the layout, the box, the child whose height reads
+  it, the side and the length. The figures the case asserts do not move - no
+  control in the sheet states a block margin - and the suite is green at 1,002
+  tests on an unchanged sheet.
+
+- **The menu's list item was a box between the bar and its entry that nothing
+  read.** `.menu` is the flex container and `.menu > li` is the flex item, so the
+  line's cross size is the `li`'s margin box and the control is one element
+  further in. `BAR_CHILDREN` took the menu's height straight off the tallest
+  control, so the `li`'s own box was read by nothing - not its margin, which the
+  fix above reaches only as far as the boxes it was seen to read, and not its
+  padding or border either. Verified: with `.menu > li { padding-top: 8px }` added
+  to `docs/assets/style.css` and nothing else touched, all 23 cases in
+  `test/docs-site.test.mjs` passed and the wide walk went on reporting 60px
+  against the 60px `--bar` declares, while the entry's box is 50px and `.nav`
+  draws 68px - exactly the 68px `--clear` resolves to, so the `--s2` gap picked to
+  sit under the bar was gone and an anchored heading landed flush against it, and
+  at 16px of padding the bar is 76px and the heading is under it.
+  `margin-top: 8px` took it the same way through the margin half. The `li`'s
+  framing is now added to the tallest control, and it is read through both
+  selector strings the sheet names that one box by - the child combinator at the
+  nav block and the descendant form in the one rule that stops the prose rhythm -
+  because `declIn` folds the rules whose selector list holds the caller's selector
+  whole, so a reader naming one of them misses everything stated through the
+  other. Naming both also puts the box in `readingBoxes`, so its margin is caught
+  by the same reading as every other box rather than by a second list:
+  `padding-top`, `padding-bottom`, `margin-top`, `margin-bottom` and a `border`
+  shorthand on either selector each now fail, naming the layout, the box and the
+  side. A `border-top` or `border-bottom` longhand does not, because `framing`
+  reads only the `border` shorthand - the limitation the walk already works around
+  by reading the nav's own `border-bottom` by hand - and that is queued rather
+  than fixed here, since it reaches every box `framing` reads and closing it needs
+  the resolver to model a shorthand resetting a longhand. The figures the case
+  asserts do not move - the `li` states no padding or border, so its framing is
+  nothing - and the suite is green at 1,002 tests on an unchanged sheet.
+
+### Changed
+
+- `DESIGN_LANGUAGE.md` says that a margin is read wherever one would be drawn into
+  the bar's height - the bar's own box, each of the three children the line is the
+  tallest of, and each box one of those children is measured as, the menu's list
+  item among them, whose padding and border are added there too - and
+  `docs/development.html` says the same in its list of what the site is checked for
+  as text.
 
 ## [1.0.0-alpha.0.16.23] - 2026-12-14
 
@@ -4606,88 +4691,3 @@
   `OWN_X`, `OWN_Y_LOW` or `OWN_Y_HIGH` - the one sentence a failure actually
   prints was the last place in the case still conflating the two. Both now name
   the placement band and the bound they broke.
-
-## [1.0.0-alpha.0.10.1] - 2026-10-15
-
-### Fixed
-
-- The asteroid section's cadence figure. `ASTEROID_INTERVAL`'s comment and the
-  0.10.0 entry below both said that reading the cadence off `gameTime` would put
-  "a fifth" of sections on a warp frame. It is a half, and the fifth belongs to
-  the other side of the pairing. Coincidences fall on multiples of
-  `lcm(150, 60) = 300`, so of the openings at 150, 300, 450, 600 every second
-  one lands on a warp: 10 of 20 sections over the first 3000 seconds, and 10 of
-  the 50 warps in that stretch. Half the sections, a fifth of the warps.
-  Countable by listing multiples of 150 and asking how many divide by 60, with
-  no engine and no browser. The decision the figure is offered for is unchanged
-  and in fact better supported, a half being the worse collision rate.
-  `index.html` stopped at "150 and 60 share 30" and stated no fraction, so the
-  browser build needed no edit.
-
-- The claim that every target sits inside the drawn span. `drawBullets` has long
-  reasoned that a shot whose column has left the corridor is in a column no
-  target can occupy, on the grounds that targets spawn within four and a half
-  units of the axis while the walls stand at eight. That is true in world space
-  and does not survive the projection: `drawEntitiesFar` takes an obstacle's
-  column off the depth scale while `tunnelSpan` narrows by row, so an obstacle
-  high or low in the band at a far depth lands in a column outside its own
-  row's span. Walked as a lattice with no RNG - x in -4.5..4.5 and y in
-  0.5..4.5 by tenths, z by whole units to -200, on an 80x24 grid - 49702 of the
-  729638 points that draw into the play area have their column outside
-  `tunnelSpan`, which is 6.8%, and the furthest are 3 columns out. The corner of
-  the spawn band is itself one of them: x -4.5, y 0.5, z -151 draws at column 32
-  of row 6, where the span is 32 to 48.
-
-  0.10.0 added three fresh restatements of that premise, at `SHIP_MARGIN`, at
-  `placeObstacle` and in the asteroid suite, each identifying the run's own
-  world-space band with a claim about the drawn span. All three now say what the
-  band actually is - the span `placeObstacle` draws an x and a y out of - and the
-  drawn-span claim is dropped. The same correction is made where it originated,
-  in `drawBullets` in both builds, with the lattice recorded as the method, and
-  in the two places that restated it by deference, `tracerDrawn` and the
-  section-opens-the-corridor case.
-
-  The behaviour this exposes is pre-existing and unchanged: such a rock is drawn,
-  because `drawEntitiesFar` runs after `drawTunnel` and paints over the margin,
-  and the pulse cannon registers nothing against it, because `tracerDrawn` falls
-  through to `tracerLit` with the tunnel up. A rock the player can see and aim at
-  cannot be shot. Whether the clip should admit a target drawn outside the span
-  is a gameplay change with the pulse cannon hit rates riding on it, and is left
-  for a decision of its own rather than taken here.
-
-- `the run's own field stays in the corridor` is now `the run's own field stays
-  in the band it is placed in`. What it asserts is the world-space band, and the
-  old name read as though it pinned the drawn span.
-
-- The warp banner's comment in `src/render.ts` sat on the asteroid banner's
-  code. `drawHUD` opened the "Warp banner." paragraph and followed it with the
-  "Asteroid field banner." paragraph and then the `asteroidTime` block, leaving
-  the `warpFlash` block it describes further down with nothing above it, so the
-  precedence note read as though it were about the asteroid code. `index.html`
-  already had the two in the other order, which is the order every other comment
-  here is written in. The paragraph is moved down onto its own block; no code
-  moved and no test changed.
-
-### Changed
-
-- The probes left out of the harness run are declared rather than inferred.
-  `callsHarness` decides the exclusion by reading each probe's source, which is
-  what lets a probe that starts calling the harness be covered with no line
-  added - and also what lets one quietly stop. Its docstring named
-  `overlay-anchor` as "the one this excludes" while `glyph-tuning`, added in
-  0.9.x, imports `loadBrowserEngine` from `test/helpers.mjs` and no engagement,
-  making it a second exclusion the comment denied and no assertion recorded.
-  `docs/development.html` already stated the pair, so the published docs and the
-  test enforcing it disagreed.
-
-  The pair is now `HARNESS_EXCLUSIONS`, with the reason each is out, and the
-  closing assertion compares the probes actually left out against that list with
-  `deepEqual` instead of asserting `overlay-anchor` alone. It fails in both
-  directions: a third exclusion has to be declared before the suite accepts it,
-  and a probe whose harness calls stop being reached fails rather than dropping
-  out of the run unnoticed. Both directions were checked by perturbation -
-  undeclaring `glyph-tuning`, and giving it an engagement import - and both
-  failed with the list named in the message. Nothing failed before either
-  change, which was the point: the missing check was the one that would have
-  fired if `glyph-tuning` later picked up an engagement import and started
-  buying a full font-size walk on every suite run.

@@ -8,45 +8,52 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
-### Code Review Override - the margin a bar child's own control carries
+### Code Review Override - the border longhand framing does not take
 
 #### Found Issues
 
-- [ ] A control's block margin inside a bar child is bar height nothing counts
-  - **Issue**: 0.16.23 holds every direct child of `.nav-bar` to a zero block
-    margin at `test/docs-site.test.mjs:1540-1548`, which closes the margin on
-    `.brand`, `.nav-toggle` and `.menu`. The box each of those children is
-    measured as is not its own, though: `BAR_CHILDREN` at 928-945 reads
-    `.brand svg` for the mark, and `controlHeight` at 881 for `.menu a`,
-    `.has-sub > button` and `.has-sub > .sub-toggle`, and `controlHeight` is the
-    line box plus `framing` - padding and border, and no margin, its own comment
-    at 876-880 naming the three things it takes. So a margin stated on a control
-    inside a bar child is drawn bar height that no walk reads: `.menu > li` is a
-    flex item of `.menu` and its height is the entry's margin box, and the mark
-    and the text in `.brand` are flex items of the brand. Verified: with
-    `.menu a { margin-top: 8px }` added to `docs/assets/style.css` and nothing
-    else touched, all 23 cases in `test/docs-site.test.mjs` pass and the wide
-    walk goes on reporting 60px against the 60px `--bar` declares, while the
-    entry's margin box is 50px and `.nav` draws 68px - exactly the 68px `--clear`
-    resolves to, so the `--s2` gap picked to sit under the bar is gone and an
-    anchored heading lands flush against it, and at 16px of margin the bar is
-    76px and the heading is under it. `.has-sub > button { margin-top: 8px }`
-    takes it the same way on the caret, and `.brand svg { margin-top: 24px }`
-    takes the brand to a 48px line and the bar to 66px with the same 23 cases
-    green.
-  - **Goal**: hold the block margin of every selector a bar child's height is
-    read from to nothing, where that height is read, so the term is closed at the
-    same depth the sum is built at. Derive the selectors rather than listing them
-    beside `BAR_CHILDREN` - the table already states the children and the walk
-    at 1424-1428 already asserts it names exactly the ones the markup holds, so a
-    second hand-written list would be the thing that drifts. Read per layout with
-    `declIn` the way the children's own pair is, and keep `framing` free of a
-    margin term for the reason 0.16.23 recorded: the caret-box case and the
-    dropdown room walk both read it to compare boxes a margin is no part of.
-    `auto` stays allowed on the same reading as the children's - it adds nothing
-    to a flex line's cross size - and the figures the case asserts today must not
-    move, since no control in the sheet states a block margin.
-  - From: Code Review Override - the margin a bar child's own control carries
+- [ ] A `border-top` or `border-bottom` is drawn height `framing` does not count
+  - **Issue**: `framing` at `test/docs-site.test.mjs:873-878` reads padding
+    through the longhand where one is stated and the shorthand otherwise, and
+    reads the border through `borderWidth(decl.border ?? '0')` and nothing else.
+    So a `border-top` or `border-bottom` longhand is drawn height no box read
+    through `framing` counts, which is every box in the bar's height sum: the
+    bar's own, each of the three children, each control, and the menu's list
+    item. The walk already knows this for one box and works around it by hand -
+    `barIn` reads the nav's own `border-bottom` through `borderWidth` at
+    1533-1538 with the comment "a longhand `framing` does not take" - and nothing
+    covers the rest. Verified on an otherwise unchanged sheet, each alone, all 23
+    cases in `test/docs-site.test.mjs` green: `.nav-bar { border-top: 8px solid
+    red }` leaves the wide walk reporting 60px against the 60px `--bar` declares
+    while `.nav` draws 68px, exactly the 68px `--clear` resolves to, so the `--s2`
+    gap picked to sit under the bar is gone and an anchored heading lands flush
+    against it; `.menu a { border-top: 8px solid red }` takes the entry to a 50px
+    box and the bar to the same 68px; `.brand { border-bottom: 20px solid red }`
+    makes the brand the tallest child at 44px against the menu's 42px and draws
+    62px; and `.menu > li { border-top: 2px solid red }` is the one form of the
+    list item's box that 0.16.24 did not close, for this reason. `border-width` is
+    the same hole by a second route - it sets no `border` key at all, so the
+    `?? '0'` answers for it - and
+    `.nav-bar { border-width: 8px 0; border-style: solid }` draws 16px of bar
+    nothing counts with the same 23 cases green.
+  - **Goal**: read the block and inline border of a box the way its padding is
+    already read - the per-side longhand where one is stated, then `border-width`,
+    then the `border` shorthand - so `framing` answers for the same set of forms
+    on both halves of what it sums. The shared helper is the place, since the
+    nav's hand-read `border-bottom` exists only because the helper could not take
+    it and should collapse back into it once it can. One thing has to be settled
+    first and is why this is not a one-line change: `declIn` and
+    `declarationsFor` fold declarations with `Object.assign`, which keeps a
+    longhand key and a shorthand key side by side, so a sheet stating `border-top:
+    8px` in one rule and `border: 1px solid` in a later one leaves a reader that
+    prefers the longhand answering 8px where a browser answers 1px. Decide whether
+    the resolver models a shorthand resetting the longhands it writes - which is
+    `test/page-style.mjs`, pinned by `test/page-style.test.mjs` - or whether
+    `framing` refuses a decl carrying both, and say which in the comment. The
+    figures every case asserts must not move: no box in the sheet states a border
+    longhand on the block axis today, and the nav's `border-bottom` is the one
+    longhand read at all.
+  - From: Code Review Override - the border longhand framing does not take
 
 ## Quick Wins
 
@@ -81,36 +88,8 @@ assertions stay in `test/`.
 Finished items, archived from `## Current` with the `From:` line recording
 the roadmap section each one came from.
 
-> 278 earlier items in `TODO-archive.md`, newest last.
+> 279 earlier items in `TODO-archive.md`, newest last.
 
-- [x] The bar's own horizontal margin is the half of the shared-origin premise nothing reads
-  - **Issue**: 0.16.20 closed the cap half of the premise at
-    `test/docs-site.test.mjs:1304-1328` - `bounds[0] + 1 <= capped`, so a cap
-    narrowed under the row now fails. The premise the comment beside the brand
-    states at 1232-1234 has a second half in the same line of the sheet: "the
-    row is under the 1100px `.nav-bar` caps itself to, so `margin: 0 auto` adds
-    nothing". The cap is read; the `margin` beside it is not, and nothing else
-    in the suite reads it - the zero-margin walk in `docs: the bar draws the
-    height --bar declares, and the offsets clear it` lists `.menu`, `.sub` and
-    `.menu li`, and not the bar. A stated horizontal margin moves the bar's
-    content-box origin off the row's origin while leaving both terms of
-    `ROOM = bounds[0] + 1 - start` exactly where they are, which is the same
-    shape of failure the cap had. Verified: with `.nav-bar` at `margin: 0 40px`
-    and the 1100px cap left alone, all 1,002 tests pass and the case still
-    reports 701.37px of start and 249.63px of room for a budget of 24, while a
-    browser draws the bar from x=40 - the Development panel starts at 741.37px
-    with 209.63px to the 951px row's right edge, a real budget of 19. The
-    longest entry written is the 22-character `Contrast as arithmetic`, which
-    the sheet then draws to 972.84px: 21.84px past an edge nothing can scroll
-    to, and 61.84px past the bar's own right edge at 911px. `margin-left: 40px`
-    or a `width` stated under the row does the same thing.
-  - **Goal**: read the bar's inline margin where the cap is now read, and hold
-    it to what the premise needs - `auto`, which resolves to nothing once the
-    cap assertion above has passed, or a zero length; any other stated length
-    makes the premise false. The cap assertion and every figure in the case are
-    right as they stand and do not move, and the comment at 1304 should say
-    which of the two halves it covers once both are read.
-  - From: Code Review Override - the other half of the counted row's origin
 - [x] The bar's block margin is the height premise nothing reads
   - **Issue**: 0.16.21 read `.nav-bar`'s inline margin at
     `test/docs-site.test.mjs:1344-1356`, which closes the premise `docs: no
@@ -245,3 +224,38 @@ the roadmap section each one came from.
     are right as they stand and do not move. Nothing in `docs/assets/style.css`
     changes: the sheet is the side that is correct.
   - From: Code Review Override - the bar height premises the per-layout walk does not reach
+- [x] A control's block margin inside a bar child is bar height nothing counts
+  - **Issue**: 0.16.23 holds every direct child of `.nav-bar` to a zero block
+    margin at `test/docs-site.test.mjs:1540-1548`, which closes the margin on
+    `.brand`, `.nav-toggle` and `.menu`. The box each of those children is
+    measured as is not its own, though: `BAR_CHILDREN` at 928-945 reads
+    `.brand svg` for the mark, and `controlHeight` at 881 for `.menu a`,
+    `.has-sub > button` and `.has-sub > .sub-toggle`, and `controlHeight` is the
+    line box plus `framing` - padding and border, and no margin, its own comment
+    at 876-880 naming the three things it takes. So a margin stated on a control
+    inside a bar child is drawn bar height that no walk reads: `.menu > li` is a
+    flex item of `.menu` and its height is the entry's margin box, and the mark
+    and the text in `.brand` are flex items of the brand. Verified: with
+    `.menu a { margin-top: 8px }` added to `docs/assets/style.css` and nothing
+    else touched, all 23 cases in `test/docs-site.test.mjs` pass and the wide
+    walk goes on reporting 60px against the 60px `--bar` declares, while the
+    entry's margin box is 50px and `.nav` draws 68px - exactly the 68px `--clear`
+    resolves to, so the `--s2` gap picked to sit under the bar is gone and an
+    anchored heading lands flush against it, and at 16px of margin the bar is
+    76px and the heading is under it. `.has-sub > button { margin-top: 8px }`
+    takes it the same way on the caret, and `.brand svg { margin-top: 24px }`
+    takes the brand to a 48px line and the bar to 66px with the same 23 cases
+    green.
+  - **Goal**: hold the block margin of every selector a bar child's height is
+    read from to nothing, where that height is read, so the term is closed at the
+    same depth the sum is built at. Derive the selectors rather than listing them
+    beside `BAR_CHILDREN` - the table already states the children and the walk
+    at 1424-1428 already asserts it names exactly the ones the markup holds, so a
+    second hand-written list would be the thing that drifts. Read per layout with
+    `declIn` the way the children's own pair is, and keep `framing` free of a
+    margin term for the reason 0.16.23 recorded: the caret-box case and the
+    dropdown room walk both read it to compare boxes a margin is no part of.
+    `auto` stays allowed on the same reading as the children's - it adds nothing
+    to a flex line's cross size - and the figures the case asserts today must not
+    move, since no control in the sheet states a block margin.
+  - From: Code Review Override - the margin a bar child's own control carries
