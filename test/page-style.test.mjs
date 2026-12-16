@@ -218,6 +218,147 @@ test('page-style: the sheets this repository ships are ones the module can read'
   }
 });
 
+/**
+ * A shorthand and a longhand of the same box, in both orders, and what the folded
+ * set should hold afterwards.
+ *
+ * Each pair is one rule and the pair again across two rules, because the fold runs
+ * twice - once inside `declarations` as a rule's own body is parsed, and once in
+ * `declarationsFor` as the rules naming a selector are folded together - and a
+ * reader that prefers a longhand is wrong in exactly the same way at either depth.
+ *
+ * `holds` names the keys the set must carry and `gone` the keys it must not. The
+ * values are not the interesting half: what decides whether a per-side reader
+ * answers what a browser answers is whether the longhand key is still standing
+ * after a shorthand has written over it.
+ */
+const FOLDED = [
+  {
+    what: 'a shorthand after a per-side longhand clears it',
+    rules: ['border-top: 8px solid red', 'border: 1px solid blue'],
+    holds: { border: '1px solid blue' },
+    gone: ['border-top'],
+  },
+  {
+    what: 'a per-side longhand after a shorthand is the override a reader should prefer',
+    rules: ['border: 1px solid blue', 'border-top: 8px solid red'],
+    holds: { border: '1px solid blue', 'border-top': '8px solid red' },
+    gone: [],
+  },
+  {
+    what: 'a padding shorthand clears the side it writes over',
+    rules: ['padding-top: 8px', 'padding: 0'],
+    holds: { padding: '0' },
+    gone: ['padding-top'],
+  },
+  {
+    what: 'a margin shorthand clears the side it writes over',
+    rules: ['margin-bottom: 24px', 'margin: 0 auto'],
+    holds: { margin: '0 auto' },
+    gone: ['margin-bottom'],
+  },
+  {
+    what: 'the all-sides border clears a width shorthand as well as a side',
+    rules: ['border-width: 8px 0', 'border: 1px solid blue'],
+    holds: { border: '1px solid blue' },
+    gone: ['border-width'],
+  },
+  {
+    what: 'a side shorthand after a width shorthand leaves both, each answering for its own sides',
+    rules: ['border-width: 1px', 'border-top: 8px solid red'],
+    holds: { 'border-width': '1px', 'border-top': '8px solid red' },
+    gone: [],
+  },
+  {
+    what: 'a per-side width longhand after a side shorthand is the override a reader should prefer',
+    rules: ['border-top: 8px solid red', 'border-top-width: 1px'],
+    holds: { 'border-top': '8px solid red', 'border-top-width': '1px' },
+    gone: [],
+  },
+  {
+    what: 'a side shorthand clears the per-side longhands it writes over',
+    rules: ['border-top-width: 1px', 'border-top: 8px solid red'],
+    holds: { 'border-top': '8px solid red' },
+    gone: ['border-top-width'],
+  },
+  {
+    what: 'border-radius is no part of the border shorthand and survives it',
+    rules: ['border-radius: 50%', 'border: 1px solid blue'],
+    holds: { 'border-radius': '50%', border: '1px solid blue' },
+    gone: [],
+  },
+];
+
+test('page-style: a shorthand clears the longhands it writes over, at either depth', () => {
+  // A declaration set here is keyed on the property names the sheet writes, so
+  // `border-top: 8px solid red` is one key and not the three longhands it sets.
+  // Folding with a plain `Object.assign` therefore left a longhand standing beside
+  // the shorthand that had replaced it, and every per-side reader in the suite
+  // prefers the longhand - correctly, because that is the order the cascade
+  // resolves the two in when both still apply. So a sheet stating
+  // `border-top: 8px solid red` in one rule and `border: 1px solid` in a later one
+  // answered 8px where a browser answers 1px, and `framing` in
+  // test/docs-site.test.mjs is what spends that figure: it is the padding and
+  // border of every box in the bar's height sum.
+  //
+  // The two depths are both real. `.card` in docs/assets/style.css states
+  // `border: 1px solid var(--rule)` and `border-top: 2px solid var(--heading)` in
+  // one body, and `.sub` states `border: 0` and `border-left: 2px solid var(--rule)`
+  // in the narrow block - both in the order that keeps both keys, which is the
+  // order an author writes. The other order is the one nothing was catching.
+  for (const { what, rules, holds, gone } of FOLDED) {
+    for (const [depth, css] of [
+      ['in one rule', `.box { ${rules.join('; ')} }`],
+      ['across two rules', rules.map((decl) => `.box { ${decl} }`).join(' ')],
+    ]) {
+      const decl = styleSheet(css).declarationsFor('.box');
+      for (const [name, value] of Object.entries(holds)) {
+        assert.equal(decl[name], value, `${what}, ${depth}: ${name} should read ${value}`);
+      }
+      for (const name of gone) {
+        assert.ok(!(name in decl), `${what}, ${depth}: ${name} should not be standing at all`);
+      }
+    }
+  }
+});
+
+test('page-style: the one pairing a declaration set cannot hold is refused, not folded', () => {
+  // `border-width: 1px` replaces the width inside an earlier
+  // `border-top: 8px solid red` and leaves its style and colour standing. Keyed on
+  // property names as written, this model has no key for that mixture: keeping
+  // `border-top` answers 8px and dropping it loses the style and the colour, and
+  // both are a plausible answer rather than the right one. So it throws, on the
+  // same bargain `lengthPx` strikes - refuse, rather than resolve to something
+  // plausible - and the first sheet to write one fails here naming both properties.
+  //
+  // The reverse order is representable and is not refused, which the fold above
+  // pins: `border-width: 1px` then `border-top: 8px solid red` keeps both keys and
+  // a per-side reader prefers the side, which is what a browser does.
+  for (const css of [
+    '.box { border-top: 8px solid red; border-width: 1px }',
+    '.box { border-left: 4px solid red } .box { border-style: dashed }',
+    '.box { border-bottom: 2px solid red; border-color: blue }',
+  ]) {
+    assert.throws(
+      () => styleSheet(css).declarationsFor('.box'),
+      /replaces part of/,
+      `${css} folds to a set neither property name can answer for`
+    );
+  }
+
+  // And the sheets this repository ships write neither form today, which is the
+  // fact that makes the guard worth having rather than in the way.
+  for (const [what, file, read] of [
+    ["the documentation site's stylesheet", join(DOCS, 'assets', 'style.css'), styleSheet],
+    ['the game page, whose stylesheet is inline', join(REPO_ROOT, 'index.html'), pageStyle],
+  ]) {
+    assert.doesNotThrow(
+      () => read(readFileSync(file, 'utf8')),
+      `${what} folds to a declaration set this module cannot hold`
+    );
+  }
+});
+
 test('page-style: a sheet whose classes merely read like the four is read normally', () => {
   // The same reason the per-selector guard matches the colon. `.has-sub` is on
   // every dropdown group in the site's nav, so a sheet-wide guard keyed on the

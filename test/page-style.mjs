@@ -25,6 +25,13 @@
 // by specificity first and document order only as a tie, and a media query adds
 // nothing to either. Folding in document order alone is what let a top-level
 // caret rule beat the narrow layout's attempt to blank it.
+//
+// `foldDeclaration` is the third part of reading a rule that way, and the one
+// inside a rule rather than between rules: a shorthand clears the longhands it
+// writes over, so a reader that prefers a per-side longhand - which is the right
+// preference, and what every geometry reader in this suite does - is not left
+// preferring one a browser has already thrown away. Assigning the two side by side
+// is what let a `border-top` outlive the `border` that replaced it.
 
 /**
  * Every rule in a stylesheet, in cascade order, each with its own declarations
@@ -68,13 +75,106 @@ function parseRules(css) {
   return out;
 }
 
-/** The `name: value` pairs in one rule's body. */
+/** The four sides of a box, in CSS's own one-to-four value order. */
+const SIDES = ['top', 'right', 'bottom', 'left'];
+
+/** The three things a border declaration carries for one side. */
+const BORDER_PARTS = ['width', 'style', 'color'];
+
+/**
+ * What a shorthand does to the keys already standing beside it: `resets` names
+ * the ones it writes over outright, `straddles` the ones it writes over only
+ * part of.
+ *
+ * A declaration object here is the property names as the sheet writes them, so
+ * `border-top: 8px solid red` is one key and not three. Folding with a plain
+ * `Object.assign` therefore keeps a longhand and the shorthand that replaced it
+ * side by side, and a reader that prefers the longhand - which is every per-side
+ * reader in this suite, because that is the order the cascade resolves them in -
+ * answers for a declaration a browser has already thrown away. A sheet stating
+ * `border-top: 8px solid red` in one rule and `border: 1px solid` in a later one
+ * answers 8px here and 1px in a browser.
+ *
+ * So a shorthand clears what it writes, which makes the preference order correct
+ * in both directions: a shorthand after a longhand leaves no longhand to prefer,
+ * and a longhand after a shorthand is exactly the per-side override a reader
+ * should prefer.
+ *
+ * `straddles` is the one case that cannot be folded at all. `border-width: 1px`
+ * replaces the width inside an earlier `border-top: 8px solid red` and leaves its
+ * style and colour standing, and this model has no key to hold that mixture -
+ * neither property name can be made to answer for it. That throws, on the same
+ * bargain the length resolver strikes below: refuse, rather than answer with
+ * something plausible. The reverse order is representable and is left alone -
+ * `border-width: 1px` then `border-top: 8px solid red` keeps both keys, and a
+ * per-side reader correctly prefers the side.
+ *
+ * The map covers the box shorthands, which are the ones a reader here resolves a
+ * per-side length out of. `font` is deliberately not among them: it is read for
+ * one component, by a reader that asserts rather than defaults, and both rules
+ * that carry it in `docs/assets/style.css` state the line box after it on purpose.
+ * A reader that starts preferring a longhand of some other shorthand is what
+ * extends this map.
+ */
+const SHORTHANDS = {
+  margin: { resets: SIDES.map((side) => `margin-${side}`), straddles: [] },
+  padding: { resets: SIDES.map((side) => `padding-${side}`), straddles: [] },
+  border: {
+    resets: [
+      ...BORDER_PARTS.map((part) => `border-${part}`),
+      ...SIDES.map((side) => `border-${side}`),
+      ...SIDES.flatMap((side) => BORDER_PARTS.map((part) => `border-${side}-${part}`)),
+    ],
+    straddles: [],
+  },
+  ...Object.fromEntries(BORDER_PARTS.map((part) => [`border-${part}`, {
+    resets: SIDES.map((side) => `border-${side}-${part}`),
+    straddles: SIDES.map((side) => `border-${side}`),
+  }])),
+  ...Object.fromEntries(SIDES.map((side) => [`border-${side}`, {
+    resets: BORDER_PARTS.map((part) => `border-${side}-${part}`),
+    straddles: [],
+  }])),
+};
+
+/**
+ * Fold one declaration into a set, as the cascade folds it: a shorthand clears
+ * the keys it writes over, per `SHORTHANDS` above.
+ */
+export function foldDeclaration(into, name, value) {
+  const shorthand = SHORTHANDS[name];
+  if (shorthand) {
+    const straddled = shorthand.straddles.filter((key) => key in into);
+    if (straddled.length) {
+      throw new Error(
+        `${name} replaces part of ${straddled.join(', ')} and leaves the rest standing, `
+        + 'which a declaration set keyed on property names as written cannot hold: '
+        + 'neither name can be made to answer for the mixture'
+      );
+    }
+    for (const key of shorthand.resets) delete into[key];
+  }
+  into[name] = value;
+  return into;
+}
+
+/** Fold a whole rule's declarations into a set, in the order the rule states them. */
+export function foldDeclarations(into, source) {
+  for (const [name, value] of Object.entries(source)) foldDeclaration(into, name, value);
+  return into;
+}
+
+/**
+ * The `name: value` pairs in one rule's body, folded as the cascade folds them -
+ * so `.card { border: 1px solid; border-top: 2px solid }` keeps both keys and
+ * the same pair written the other way round keeps only the shorthand.
+ */
 function declarations(body) {
   const out = {};
   for (const decl of body.split(';')) {
     const at = decl.indexOf(':');
     if (at < 0) continue;
-    out[decl.slice(0, at).trim()] = decl.slice(at + 1).trim();
+    foldDeclaration(out, decl.slice(0, at).trim(), decl.slice(at + 1).trim());
   }
   return out;
 }
@@ -153,7 +253,7 @@ export function styleSheet(css) {
     for (const rule of rules) {
       if (rule.at.length) continue;
       if (!rule.selectors.includes(selector)) continue;
-      Object.assign(out, rule.declarations);
+      foldDeclarations(out, rule.declarations);
     }
     return out;
   }
