@@ -18,7 +18,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { REPO_ROOT, loadBrowserEngine, fakeStorage } from './helpers.mjs';
-import { styleSheet, specificity, compareSpecificity } from './page-style.mjs';
+import { styleSheet, specificity, compareSpecificity, foldDeclarations } from './page-style.mjs';
 
 const DOCS = join(REPO_ROOT, 'docs');
 const PAGES = readdirSync(DOCS).filter((name) => name.endsWith('.html')).sort();
@@ -757,7 +757,15 @@ function side(shorthand, which) {
   return { top, right, bottom, left }[which];
 }
 
-/** The width out of a border shorthand, which leads with it. */
+/**
+ * The width out of a border shorthand, which leads with it - the all-sides
+ * `border` and a per-side `border-top` alike, since both are the same three
+ * components in the same order.
+ *
+ * A shorthand stating no width leaves a style or a colour here, which `px` then
+ * refuses rather than resolving to the 3px `medium` means. Neither sheet writes
+ * one that way.
+ */
 const borderWidth = (shorthand) => String(shorthand).trim().split(/\s+/)[0];
 
 /**
@@ -823,8 +831,14 @@ function declIn(layout, ...selectors) {
   });
   matched.sort((a, b) => compareSpecificity(a.spec, b.spec) || a.order - b.order);
 
+  // Folded through `foldDeclarations` rather than assigned, so a shorthand clears
+  // the longhands it writes over the way the cascade clears them. Without that a
+  // sheet stating `border-top: 8px solid red` in one rule and `border: 1px solid`
+  // in a later one leaves both keys standing, and `framing` below - which prefers
+  // the side, because that is the order the cascade resolves the two in - answers
+  // for a declaration a browser has already thrown away.
   const decl = {};
-  for (const { rule } of matched) Object.assign(decl, rule.declarations);
+  for (const { rule } of matched) foldDeclarations(decl, rule.declarations);
   // Recorded while `boxesRead` below is holding the door open, so the boxes a
   // bar child's height is read from are known from the reading itself.
   const asked = selectors.join(' + ');
@@ -869,12 +883,85 @@ function boxesRead(read) {
  * `block` is the pair a height is built out of and is what every caller wanted
  * until 0.16.18, so it is the default; `inline` is the same sum across the row,
  * which is what the dropdown's own width is spent on.
+ *
+ * Both halves read the same set of forms, which they did not until 0.16.25: the
+ * padding half has always read the per-side longhand where one is stated and the
+ * shorthand otherwise, and the border half read `border` and nothing else, twice.
+ * So a `border-top`, a `border-bottom` or a `border-width` was drawn height no box
+ * read through here counted - which is every box in the bar's height sum, its own
+ * and each of the three children and each control and the menu's list item. The
+ * walk already knew it for one box and worked around it by hand, reading `.nav`'s
+ * own `border-bottom` through `borderWidth` beside the call, and nothing covered
+ * the rest. Verified on an otherwise unchanged sheet, each alone, every one of
+ * which left the wide walk reporting 60px against the 60px --bar declares and all
+ * 23 cases here green, and every one of which this walk now reports:
+ * `.nav-bar { border-top: 8px solid red }` draws 68px, exactly the 68px --clear
+ * resolves to, so the --s2 gap picked to sit under the bar is gone and an anchored
+ * heading lands flush against it; `.menu a { border-top: 8px solid red }` takes the
+ * entry from a 42px box to 49px and the bar to 67px; `.brand { border-bottom: 20px
+ * solid red }` makes the brand the tallest child at 44px against the menu's 42px
+ * and draws 62px; `.menu > li { border-top: 2px solid red }` draws the same 62px
+ * and was the one form of the list item's box 0.16.24 did not close; and
+ * `border-width: 8px 0` with `border-style: solid` on the bar draws 76px through a
+ * second route again, since it sets no `border` key for the `?? '0'` to miss.
+ *
+ * A side is read the way its padding is: the per-side longhand, then
+ * `border-width` by the same one-to-four order, then the `border` shorthand the
+ * whole box shares. That preference order is the cascade's, and it is correct in
+ * both directions only because `foldDeclarations` clears what a shorthand writes
+ * over - so a sheet stating a longhand and then a shorthand leaves no longhand
+ * here to prefer, and the one pairing that cannot be folded at all is refused
+ * there rather than answered for here. `framing` therefore takes a decl carrying
+ * both forms without complaint: by the time it has one, the pair is the per-side
+ * override a browser resolves it as.
+ *
+ * A side shorthand stating no width of its own - `border-top: solid red`, whose
+ * width is `medium` - throws out of `px`, as `border: solid red` always has. The
+ * resolver refuses a length it cannot resolve rather than answering 3px, and
+ * nothing in either sheet writes a border that way.
+ *
+ * `border-style` and `border-top-style` are the same value by a route that
+ * reaches no width key at all, so they are refused here rather than in `px`. A
+ * style alone draws at the `medium` initial - `.nav-bar { border-style: solid }`
+ * is 3px above the bar and 3px below it - and nothing read it: verified on an
+ * otherwise unchanged sheet, all 24 cases here stayed green while the wide walk
+ * went on reporting 60px against the 60px --bar declares and `.nav` drew 66px,
+ * which is 6px of the --s2 gap --clear was picked to leave under the bar.
+ *
+ * What is still not modelled is the other half of that gate: a stated width whose
+ * style is the `none` initial is drawn at nothing, and this helper counts it.
+ * That direction fails loudly rather than quietly - the bar walk asserts the
+ * drawn height equals --bar, so a border nobody can see reads as a taller bar -
+ * which is why it is queued rather than answered for here. See TODO.md.
  */
 function framing(decl, named, axis = 'block') {
   const [from, to] = axis === 'block' ? ['top', 'bottom'] : ['left', 'right'];
   const pad = (which) => px(decl[`padding-${which}`] ?? side(decl.padding ?? '0', which), `${named} padding-${which}`);
-  return pad(from) + pad(to)
-    + px(borderWidth(decl.border ?? '0'), `${named} border width`) * 2;
+  const edge = (which) => {
+    const width = decl[`border-${which}-width`]
+      ?? (`border-${which}` in decl ? borderWidth(decl[`border-${which}`]) : undefined)
+      ?? ('border-width' in decl ? side(decl['border-width'], which) : undefined)
+      ?? ('border' in decl ? borderWidth(decl.border) : undefined);
+    if (width !== undefined) return px(width, `${named} border-${which} width`);
+
+    // No route states a width, so the used width is whatever the side's style
+    // makes of the `medium` initial: nothing for `none` and `hidden`, and 3px for
+    // anything that draws. A style stated with no width is the one form that
+    // never reaches `px` - there is no width key for it to refuse - so the
+    // refusal is made here instead, on the same bargain. `border-top: solid red`
+    // and `border: solid red` do reach it, since both set a key whose leading
+    // token is the style.
+    const stated = decl[`border-${which}-style`]
+      ?? ('border-style' in decl ? side(decl['border-style'], which) : undefined);
+    if (stated !== undefined && !['none', 'hidden'].includes(stated)) {
+      throw new Error(
+        `${named} states border-${which}-style: ${stated} and no width of any kind, so that `
+        + 'border is drawn at the 3px `medium` initial, which this resolver does not resolve'
+      );
+    }
+    return 0;
+  };
+  return pad(from) + pad(to) + edge(from) + edge(to);
 }
 
 /**
@@ -1010,6 +1097,151 @@ function inFlow(decl) {
   return (decl.display ?? 'inline') !== 'none'
     && !['absolute', 'fixed'].includes(decl.position ?? 'static');
 }
+
+/**
+ * Every form a border states a width in, against the block pair and the inline
+ * pair `framing` should take out of each.
+ *
+ * `decl` is a declaration set as `declIn` hands one over, so these are the forms
+ * after the fold rather than as a sheet writes them - which is why a shorthand
+ * sitting beside the longhand that overrode it is here, and a longhand sitting
+ * beside the shorthand it overrode is not: `foldDeclarations` has already cleared
+ * the second of those pairs.
+ *
+ * The forms that state only a style - whose width is the `medium` initial - sit in
+ * the assertions after the table instead, since what they have to answer is a
+ * refusal rather than a figure.
+ */
+const BORDER_FORMS = [
+  { what: 'no border at all', decl: {}, block: 0, inline: 0 },
+  { what: 'the all-sides shorthand', decl: { border: '1px solid red' }, block: 2, inline: 2 },
+  { what: 'the all-sides shorthand at zero', decl: { border: '0' }, block: 0, inline: 0 },
+  {
+    what: 'a block longhand, which was height nothing counted',
+    decl: { 'border-top': '8px solid red' },
+    block: 8,
+    inline: 0,
+  },
+  {
+    what: 'the other block longhand',
+    decl: { 'border-bottom': '20px solid red' },
+    block: 20,
+    inline: 0,
+  },
+  {
+    what: 'an inline longhand, which the row did not count either',
+    decl: { 'border-left': '4px solid red' },
+    block: 0,
+    inline: 4,
+  },
+  {
+    what: 'a longhand over the shorthand, as .card and the narrow .sub write it',
+    decl: { border: '1px solid red', 'border-top': '8px solid red' },
+    block: 9,
+    inline: 2,
+  },
+  {
+    what: 'border-width, which sets no border key for the shorthand reader to find',
+    decl: { 'border-width': '8px 0' },
+    block: 16,
+    inline: 0,
+  },
+  {
+    what: 'border-width in all four values, read by the same one-to-four order as padding',
+    decl: { 'border-width': '1px 2px 3px 4px' },
+    block: 4,
+    inline: 6,
+  },
+  {
+    what: 'a side shorthand over border-width, each answering for its own sides',
+    decl: { 'border-width': '1px', 'border-top': '8px solid red' },
+    block: 9,
+    inline: 2,
+  },
+  {
+    what: 'a per-side width longhand, which outranks the side shorthand carrying it',
+    decl: { 'border-top': '8px solid red', 'border-top-width': '2px' },
+    block: 2,
+    inline: 0,
+  },
+  {
+    what: 'a token rather than a figure, resolved the way every other length here is',
+    decl: { border: 'var(--s2) solid red' },
+    block: 16,
+    inline: 16,
+  },
+];
+
+test('docs: framing reads a border in every form the sheet may state one', () => {
+  // The padding half of `framing` has always read the per-side longhand where one
+  // is stated and the shorthand otherwise. The border half read the `border`
+  // shorthand and nothing else, doubled, until 0.16.25 - so a `border-top`, a
+  // `border-bottom` or a `border-width` was drawn height that no box read through
+  // here counted, which is every box the bar's height is summed out of. The walk
+  // below knew it for one box and read `.nav`'s own `border-bottom` beside the
+  // call by hand; nothing covered the rest, and nothing in the shipped sheet
+  // exercises it, since no box the bar reads states a border longhand on either
+  // axis today.
+  //
+  // So the forms are stated here rather than waited for. A case that read the
+  // sheet would go on passing for as long as the sheet stays in the one form the
+  // old reader could take, which is exactly how this went unseen through four
+  // rounds of closing the bar's other height terms.
+  for (const { what, decl, block, inline } of BORDER_FORMS) {
+    assert.equal(
+      framing(decl, what), block,
+      `${what}: the block pair of that border is ${block}px`
+    );
+    assert.equal(
+      framing(decl, what, 'inline'), inline,
+      `${what}: the inline pair of that border is ${inline}px`
+    );
+  }
+
+  // The padding half is read the same way, and the two now answer for one set of
+  // forms rather than two. A box stating both reads each from its own side.
+  assert.equal(
+    framing({ padding: '4px', 'padding-top': '10px', border: '1px solid red' }, 'both halves'),
+    10 + 4 + 1 + 1,
+    'the padding longhand wins its own side, the shorthand answers for the other, and the border is read beside them'
+  );
+
+  // And a border stating no width of its own is refused rather than answered for
+  // with the 3px `medium` resolves to. That is the bargain the length resolver
+  // strikes, and the reason a figure out of this helper can be trusted at all.
+  assert.throws(
+    () => framing({ 'border-top': 'solid red' }, 'a border with no width'),
+    /cannot resolve/,
+    'a border stating only a style and a colour has a width this resolver does not know'
+  );
+
+  // `border-style` and `border-top-style` are that same value by a route that
+  // sets no width key at all, so nothing was there for `px` to refuse and the
+  // side read 0 - which is the whole defect this case was written for, by a
+  // fourth route. `.nav-bar { border-style: solid }` is 3px above the bar and 3px
+  // below it, and left all 24 cases here green while the wide walk went on
+  // reporting 60px against the 60px --bar declares and `.nav` drew 66px. A style
+  // that draws nothing is still nothing, so `none` and `hidden` answer 0 rather
+  // than throwing, and the one axis is refused without the other being disturbed.
+  for (const [what, decl] of [
+    ['the all-sides style', { 'border-style': 'solid' }],
+    ['a per-side style longhand', { 'border-top-style': 'dashed' }],
+    ['a style beside a width on the other axis', { 'border-style': 'solid', 'border-left-width': '4px' }],
+  ]) {
+    assert.throws(
+      () => framing(decl, what),
+      /does not resolve/,
+      `${what} draws at the medium initial, which is not a length this resolver answers for`
+    );
+  }
+  for (const [what, decl, block] of [
+    ['a style that draws nothing', { 'border-style': 'none' }, 0],
+    ['a hidden style', { 'border-top-style': 'hidden' }, 0],
+    ['a style the width beside it answers for', { 'border-style': 'solid', 'border-width': '8px 0' }, 16],
+  ]) {
+    assert.equal(framing(decl, what), block, `${what}: the block pair of that border is ${block}px`);
+  }
+});
 
 test('docs: the caret button draws the same box as the link beside it', () => {
   // Three of the four groups are a link and a caret button side by side, and
@@ -1496,7 +1728,10 @@ test('docs: the bar draws the height --bar declares, and the offsets clear it', 
    * stated length is height nothing counts. Read as the inline pair in `docs: no
    * dropdown entry is written past the room its panel has` is read - the longhand
    * where one is stated, otherwise the side out of the `margin` shorthand by
-   * CSS's own one-to-four order.
+   * CSS's own one-to-four order. That preference is the cascade's, and it is safe
+   * in both directions for the same reason `framing`'s is: `foldDeclarations`
+   * clears what a shorthand writes over, so a `margin-top` a later `margin: 0`
+   * replaced is not standing here to be preferred.
    */
   const blockMargin = (decl, named, which) => {
     const declared = String(decl[`margin-${which}`] ?? side(decl.margin ?? '0', which)).trim();
@@ -1527,15 +1762,17 @@ test('docs: the bar draws the height --bar declares, and the offsets clear it', 
    * resolve to the figures this case has always reported.
    */
   function barIn(layout) {
-    // The bar's own box: `framing` for the padding, which reads a longhand where
-    // one is stated the way every child's is read, and the nav's own
-    // border-bottom, which is a longhand `framing` does not take.
+    // The bar's own box and the nav's around it, both through `framing`. The
+    // nav's `border-bottom` was read beside this call by hand until 0.16.25,
+    // because a longhand was a form `framing` could not take; it takes the same
+    // set of forms on both halves now, so the hand reading has collapsed back
+    // into it. The figure is the one this case has always reported - `.nav`
+    // states no padding and no top border, so its half is that 2px bottom border
+    // and nothing else - and the nav's own padding is now counted too, which is a
+    // term that was drawn bar height and read nowhere.
     const navBar = declIn(layout, '.nav-bar');
     const around = framing(navBar, `${layout} .nav-bar`)
-      + px(
-        borderWidth(declIn(layout, '.nav')['border-bottom']),
-        `${layout} .nav border-bottom width`
-      );
+      + framing(declIn(layout, '.nav'), `${layout} .nav`);
 
     // The bar's own block margin, which lands in the drawn height exactly as the
     // padding beside it in the same shorthand does, and which `around` does not
