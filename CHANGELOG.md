@@ -1,6 +1,109 @@
 # Changelog
 
-> 40 earlier entries in `CHANGELOG-2026.md`, newest first.
+> 41 earlier entries in `CHANGELOG-2026.md`, newest first.
+
+## [1.0.0-alpha.0.16.25] - 2026-12-16
+
+### Fixed
+
+- **A `border-top`, a `border-bottom` or a `border-width` was drawn height
+  `framing` did not count.** `framing` in `test/docs-site.test.mjs` read padding
+  through the per-side longhand where one is stated and the shorthand otherwise,
+  and read the border through the `border` shorthand and nothing else, doubled. So
+  a border longhand on either axis was drawn size no box read through that helper
+  counted - which is every box in the bar's height sum: the bar's own, each of the
+  three children, each control, and the menu's list item - and `border-width` was
+  the same hole by a second route, since it sets no `border` key for the `?? '0'`
+  to miss. The walk already knew it for one box and worked around it by hand,
+  reading `.nav`'s own `border-bottom` beside the call with the comment "a longhand
+  `framing` does not take", and nothing covered the rest. Verified on an otherwise
+  unchanged sheet, each alone, all 23 cases in `test/docs-site.test.mjs` green and
+  the wide walk reporting 60px against the 60px `--bar` declares in every one:
+  `.nav-bar { border-top: 8px solid red }` draws 68px, exactly the 68px `--clear`
+  resolves to, so the `--s2` gap picked to sit under the bar is gone and an
+  anchored heading lands flush against it; `.menu a { border-top: 8px solid red }`
+  takes the entry from a 42px box to 49px and the bar to 67px; `.brand
+  { border-bottom: 20px solid red }` makes the brand the tallest child at 44px
+  against the menu's 42px and draws 62px; `.menu > li { border-top: 2px solid red }`
+  draws the same 62px and is the one form of the list item's box 0.16.24 did not
+  close; and `.nav-bar { border-width: 8px 0; border-style: solid }` draws 76px.
+  Each side's border is now read the way its padding is - the per-side longhand,
+  then `border-width` by the same one-to-four order, then the `border` shorthand
+  the whole box shares - on the block axis and the inline axis alike, so both
+  halves of the sum answer for one set of forms rather than two. The nav's
+  hand-read `border-bottom` has collapsed back into the helper, which was the only
+  reason it existed; the figure is unchanged, since `.nav` states no padding and no
+  top border, and its padding is now counted too. All five forms above were
+  verified to fail where they should, as were `.nav { padding-top: 10px }` and
+  `.menu a { border-left: 9px solid red }` on the row.
+
+- **A `border-style` with no width beside it was the same height by a fourth
+  route.** A style stated on its own draws at the 3px `medium` initial, and it sets
+  no width key of any kind - so `border-top: solid red` and `border: solid red`
+  reach `px` and are refused there, while `border-style: solid` and
+  `border-top-style: dashed` reached nothing and read 0. Verified on an otherwise
+  unchanged sheet: `.nav-bar { border-style: solid }` left all 24 cases in
+  `test/docs-site.test.mjs` green while the wide walk went on reporting 60px
+  against the 60px `--bar` declares and `.nav` drew 66px, which is 6px of the
+  `--s2` gap `--clear` was picked to leave under the bar. `framing` now refuses a
+  side whose style draws and whose width no route states, on the bargain `px`
+  already strikes for the forms that reach it; `none` and `hidden` draw nothing, so
+  they answer 0 rather than throwing, and a style with a width beside it is still
+  read off that width. The other half of the same gate - a stated width whose style
+  is the `none` initial, which is drawn at nothing and is counted here - is left
+  for a later run and queued in `TODO.md`, since that direction fails loudly rather
+  than quietly: the bar walk asserts the drawn height equals `--bar`, so a border
+  nobody can see reads as a taller bar.
+
+- **A longhand a shorthand had already replaced was still standing to be
+  preferred.** The fix above cannot be made on its own: `declIn` and
+  `declarationsFor` folded declarations with `Object.assign`, which keys a set on
+  the property names a sheet writes, so `border-top: 8px solid red` is one key and
+  not the three longhands it sets. A shorthand folded in afterwards therefore left
+  the longhand it had replaced beside it, and every per-side reader in the suite
+  prefers the longhand - correctly, because that is the order the cascade resolves
+  the two in when both still apply. So a sheet stating `border-top: 8px solid red`
+  in one rule and `border: 1px solid` in a later one answered 8px where a browser
+  answers 1px, and `framing` is what spends that figure. `padding` and `margin`
+  carried the same hole, since `framing`'s padding half and the bar walk's
+  `blockMargin` read a side the same way. A shorthand now clears the keys it writes
+  over, in `test/page-style.mjs` and at both depths the fold runs at - inside one
+  rule's own body as it is parsed, and across the rules naming a selector - which
+  makes the preference order right in both directions: a shorthand after a longhand
+  leaves no longhand to prefer, and a longhand after a shorthand is exactly the
+  per-side override a reader should prefer. The one pairing a set keyed that way
+  cannot hold is refused rather than folded: `border-width: 1px` replaces the width
+  inside an earlier `border-top: 8px solid red` and leaves its style and colour
+  standing, and neither property name can be made to answer for the mixture, so it
+  throws naming both - the same bargain `lengthPx` strikes, refuse rather than
+  resolve to something plausible. Neither sheet this repository ships writes that
+  form today, which `test/page-style.test.mjs` asserts beside the fold itself.
+  `font` is deliberately not modelled: it is read for one component, by a reader
+  that asserts rather than defaults, and both rules carrying it in
+  `docs/assets/style.css` state the line box after it on purpose.
+
+### Added
+
+- **The forms are stated rather than waited for.** `docs: framing reads a border in
+  every form the sheet may state one` pins twelve declaration sets against the
+  block pair and the inline pair the helper should take out of each - no border,
+  the shorthand, the shorthand at zero, each longhand alone, a longhand over the
+  shorthand as `.card` and the narrow `.sub` write it, `border-width` in two values
+  and in four, a side shorthand over `border-width`, a per-side width longhand over
+  the side shorthand carrying it, and a token rather than a figure - plus a box
+  stating both a padding longhand and a padding shorthand, the four forms that
+  state a style with no width, which are refused rather than answered for with the
+  3px `medium` means, and the three that state a style drawing nothing or a width
+  beside it, which are read. A case reading the shipped sheet would go on passing
+  for as long as the sheet stays in the one form the old reader could take, which
+  is how this went unseen through four rounds of closing the bar's other height
+  terms: no box the bar reads states a border longhand on either axis today.
+  `page-style: a shorthand clears the longhands it writes over, at either depth`
+  and `page-style: the one pairing a declaration set cannot hold is refused, not
+  folded` pin the resolver's half, each pairing read both as one rule's body and
+  as two rules naming the same selector. The suite is green at 1,005 tests on an
+  unchanged sheet, and every figure the site's geometry cases assert is the one
+  they have always reported.
 
 ## [1.0.0-alpha.0.16.24] - 2026-12-15
 
@@ -4648,46 +4751,3 @@
   and it is the copy whoever rewrites that paragraph reads. The same sentence
   opened "The pair named in this sentence" while the pair is named two
   sentences above it, and now points there instead.
-
-## [1.0.0-alpha.0.10.2] - 2026-10-16
-
-### Fixed
-
-- The third party to the harness exclusions, which was named as pinned and was
-  not. `HARNESS_EXCLUSIONS`' docstring closed by saying the assertion at the
-  foot of the harness test keeps the published docs, the declared list and the
-  walked set from drifting apart. It kept two of the three: the assertion
-  compares the probes the walk actually left out against the declared list and
-  reads nothing outside `test/`, and no test read `docs/development.html` at
-  all. Publishing a different pair in the docs - "`overlay-anchor` and
-  `frame-rate`" - left the suite at 684 pass, 0 fail, which is the drift the
-  docstring said could not happen. The published pair is now read back out of
-  the page and compared to the declared list beside the walked set, so a doc
-  naming a different pair fails with both lists in the message. The sentence is
-  matched by its closing words rather than by position, so the paragraph can be
-  rewritten around it, and a rewrite that drops the shape fails as an unreadable
-  sentence rather than passing on a pair nobody found.
-
-- The percentage attached to the wrong population in six summaries of it.
-  `drawBullets` measures 49702 of the 729638 lattice points that draw into the
-  play area as having their column outside their own row's `tunnelSpan`, which
-  is 6.8%, and states that denominator correctly in both builds and in the
-  0.10.1 entry above. The six places that summarised it did not: `placeObstacle`
-  and `SHIP_MARGIN` said "6.8% of the band's points", `tracerDrawn` in both
-  builds said "6.8% of the run's own band", `placeObstacle` in the browser build
-  said "6.8% of its points", and the asteroid suite's placement-band case said
-  "6.8% of this band". The band walked as stated - x in -4.5..4.5 and y in
-  0.5..4.5 by tenths, z by whole units to -200 - is 91 x 41 x 201 = 749931
-  points, of which 49702 is 6.63%, so a reader rebuilding the figure off any of
-  the six got a number that did not match the one `drawBullets` publishes. All
-  six now carry the denominator `drawBullets` already had: the band's points
-  that draw into the play area. Countable by multiplying the three walk extents,
-  with no engine and no browser.
-
-- What the placement-band assertions say when they fail. 0.10.1 renamed the
-  asteroid suite's case off "corridor" because the word read as the drawn span
-  rather than the world-space band, and the two assertion messages inside it
-  were left printing "an obstacle at x ... left the corridor" for a break of
-  `OWN_X`, `OWN_Y_LOW` or `OWN_Y_HIGH` - the one sentence a failure actually
-  prints was the last place in the case still conflating the two. Both now name
-  the placement band and the bound they broke.
