@@ -8,76 +8,51 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
-### Code Review Override - the style that decides whether a stated border width is drawn
-
-#### Resolve Issues
-
-- [ ] Border Style Gate 1
-  - **Issue**: `framing` at `test/docs-site.test.mjs:937-965` now reads a border
-    width from four routes, and counts every one of them whether or not the box
-    states a style that draws it. `border-style`'s initial is `none`, and a side
-    whose style is `none` or `hidden` is drawn at nothing however wide it is
-    stated. So `.nav-bar { border-width: 8px 0 }` with no style beside it draws no
-    border at all, and the wide walk reports 76px against the 60px `--bar`
-    declares; `.nav-bar { border-top-width: 8px }` is the same reading by the
-    per-side route, at 68px. Both are introduced by 0.16.25: until it, `framing`
-    read `borderWidth(decl.border ?? '0')` and nothing else, so a `border-width`
-    with no `border` key answered 0, which is what a browser draws. The forms that
-    state a style in the shorthand - `border: 1px solid red`, `border-top: 8px
-    solid red` - are right as they stand, and so is the whole of the sheet the
-    repository ships, which states a style wherever it states a width. This
-    direction fails loudly rather than quietly, which is why it was queued rather
-    than fixed in the review turn: `docs: the bar draws the height --bar declares,
-    and the offsets clear it` asserts the drawn height equals `--bar`, so a border
-    nobody can see reads as a taller bar and sends a reader to the wrong term. The
-    other half of the same gate - a style stated with no width, drawn at the 3px
-    `medium` initial and read as 0 - was the quiet direction and was fixed in that
-    turn, by refusing it.
-  - **Goal**: read the side's style beside its width and return 0 for a side whose
-    style is absent, `none` or `hidden`, so `framing` answers the width a browser
-    uses rather than the width the sheet states. The style comes off the same four
-    routes the width does, in the same preference order - `border-${side}-style`,
-    then the style token of `border-${side}`, then `border-style` by the
-    one-to-four order, then the style token of `border` - which needs a
-    `borderStyle` helper beside `borderWidth`, matching the nine style keywords
-    rather than taking a token by position, since a shorthand may write the three
-    components in any order. This is queued rather than done because it is not a
-    local edit: it changes what the helper means, from the widths the sheet states
-    to the widths a browser draws, and three of the twelve sets in `BORDER_FORMS`
-    assert the stated figure today and have to move with it - `border-width: 8px 0`
-    from 16 to 0, `border-width: 1px 2px 3px 4px` from 4 and 6 to 0 and 0, and
-    `border-width: 1px` beside `border-top: 8px solid red` from 9 to 8, since only
-    the side that names a style draws. The refusal added in 0.16.25 for a style
-    with no width stays as it is and is the case to read first; keep the three sets
-    beside it that pin `none`, `hidden` and a width the style answers for. No
-    figure any geometry case asserts today may move: every border in
-    `docs/assets/style.css` states a style wherever it states a width, which is
-    what makes this a latent reading rather than a wrong figure on the site.
-  - From: Code Review Override - the border longhand framing does not take
+### Code Review Override - the width reader's comment says a border shorthand leads with its width
 
 #### Found Issues
 
-- [ ] The fold's refusal names neither the sheet nor the rule it was reading
-  - **Issue**: `foldDeclaration` at `test/page-style.mjs:144-159` throws naming the
-    two property names of the pairing it cannot hold and nothing else. It runs at
-    two depths, and at the first of them - inside `declarations`, as `parseRules`
-    walks every rule in the sheet - a single rule anywhere in a 400-line stylesheet
-    refuses the whole sheet, so `styleSheet` throws before any caller has named a
-    selector. Add `border-width: 1px` under an existing `border-top` in
-    `docs/assets/style.css` and the message is "border-width replaces part of
-    border-top and leaves the rest standing...", with no file, no selector and no
-    line - and every test that reads that sheet fails with it at once, which is 24
-    cases in `test/docs-site.test.mjs` plus the resolver's own. The sheet-wide
-    guard above it in the same file is the comparison: it names each offending
-    selector in its message, for exactly this reason.
-  - **Goal**: carry the selector into the message. `declarations` is called from
-    `parseRules` with the rule's body and already has the prelude in hand, and
-    `foldDeclarations` is called from `declarationsFor` and from `declIn` with the
-    rule whose declarations it is folding, so both depths can pass a `what` the way
-    `lengthPx` already takes one. The pairing itself and the decision to refuse it
-    are right and do not change; this is the message a future author of the sheet
-    reads when they hit the one path the guard exists to catch.
-  - From: Code Review Override - the style that decides whether a stated border width is drawn
+- [ ] The two border readers disagree in comment about where a width sits
+  - **Issue**: `borderStyle`'s comment at `test/docs-site.test.mjs:783-788` justifies
+    `borderWidth` taking the leading token with two clauses its own examples refute.
+    It names `border: solid 1px red` and `border: red 1px solid` as the same
+    declaration and then says "only the width is reliably first", when the width is
+    the second token in both of them; and it says "a shorthand that leads with
+    something else states no width at all", when `border: solid 1px red` leads with
+    a style and states a width of 1px. The clause after those two is the true reason
+    and is the one the code actually rests on - `px` refuses the non-length token
+    `borderWidth` hands back, so `framing({ border: 'solid 1px red' })` throws
+    rather than answering 2px, and the existing refusal case for
+    `{ 'border-top': 'solid red' }` pins exactly that. No input makes the code
+    wrong, which is why this is a comment finding and not a fix: the cost is that
+    the next author to extend `borderWidth` to read an out-of-order shorthand is
+    told there is nothing there to extend. `borderWidth`'s own comment at 761-763
+    says the same untrue thing more plainly - "The width out of a border shorthand,
+    which leads with it" - and 0.16.26 left it standing beside a new comment that
+    correctly says the three components may be written in any order, so the file now
+    holds two adjacent comments contradicting each other about the one fact the pair
+    of readers is built on.
+  - **Goal**: say the true property in both comments. No component of a border
+    shorthand is reliably first; `borderWidth` takes the leading token anyway
+    because an out-of-order shorthand hands it something that is not a length and
+    `px` refuses it loudly, which is the module's standing bargain rather than a
+    claim about where the width sits. `borderWidth`'s "which leads with it" moves
+    with it; the rest of that sentence - "the all-sides `border` and a per-side
+    `border-top` alike, since both are the same three components in the same order"
+    - is about the two shorthands carrying the same components as each other and is
+    right as it stands. Settle the two "one place" claims while there: 783 calls
+    keyword matching "the one place this differs from `borderWidth` above" and
+    `framing`'s last paragraph at 976-980 calls the side shorthand's `?? 'none'`
+    reset "the one place the two halves read their routes differently", and both
+    cannot be the one place. The reset is not in fact a difference between the two
+    halves - the width half never falls through a present `border-<side>` either,
+    since `borderWidth` returns a token for any value a key holds - so the matching
+    strategy is the difference and the reset is the same behaviour reached a
+    different way. Nothing about a figure changes: `BORDER_FORMS` and the refusals
+    after it stay exactly as they are, and a style in the leading position is
+    already pinned by the `{ 'border-top': 'solid red' }` case, which a positional
+    reader taking the second token would fail.
+  - From: Code Review Override - the width reader's comment says a border shorthand leads with its width
 
 ## Quick Wins
 
@@ -112,76 +87,8 @@ assertions stay in `test/`.
 Finished items, archived from `## Current` with the `From:` line recording
 the roadmap section each one came from.
 
-> 280 earlier items in `TODO-archive.md`, newest last.
+> 282 earlier items in `TODO-archive.md`, newest last.
 
-- [x] The bar's own box is read in one cascade and spent on both layouts
-  - **Issue**: `around` at `test/docs-site.test.mjs:1428-1430` and the block
-    margin 0.16.22 added beside it at 1462-1474 both read
-    `style.declarationsFor('.nav-bar')` and `style.declarationsFor('.nav')`,
-    which `test/page-style.mjs` answers out of the top-level cascade with every
-    at-rule left out. `barIn` at 1476 then adds that one figure to each layout's
-    tallest child and compares the sum with that layout's own `--bar`, so the
-    narrow bar is measured with the wide bar's padding, the wide nav's border
-    and the wide margin. Every child in the same walk is read with
-    `declIn(layout, selector)`, which folds the width blocks that side of the
-    boundary in, so the bar's own box is the one term of the sum that does not
-    follow the layout. Verified: with
-    `@media (max-width: 950px) { .nav-bar { margin-top: 16px; } }` added to
-    `docs/assets/style.css:353` and nothing else touched, all 23 cases in
-    `test/docs-site.test.mjs` pass and the narrow walk goes on reporting 50px
-    against the 50px that layout's `--bar` declares, while `.nav` draws 66px -
-    past the 58px `--clear` resolves to there, so every in-page anchor and the
-    top of the page frame land under the narrow bar with the case green. Narrow
-    `.nav-bar { padding-top: 24px }` takes it the same way, and `--bar`'s own
-    narrow term is four `--s2` of which two are that padding, so this is the
-    half of the narrow figure the sheet is most likely to restate.
-  - **Goal**: read the bar's own box in the layout being walked - `declIn(layout,
-    '.nav-bar')` for the padding and the block margin and `declIn(layout, '.nav')`
-    for the border - so `around` and the margin pair are computed inside `barIn`
-    per layout rather than once above it. The two assertion messages should name
-    the layout the way the `--bar` comparison below them already does, since the
-    same stated length can be right in one layout and wrong in the other. The
-    figures the case asserts today do not change: `.nav-bar` and `.nav` are
-    stated only at the top level, so both layouts resolve to what is read now,
-    and the suite must stay green on an unchanged sheet. The inline pair at
-    1344-1356 already reads `declIn('wide', '.nav-bar')` and answers for the wide
-    row alone, so it is right as it stands and does not move.
-  - From: Code Review Override - the bar height premises the per-layout walk does not reach
-- [x] A child's block margin is bar height nothing counts
-  - **Issue**: `framing` at `test/docs-site.test.mjs:838-843` takes padding and
-    border and no margin, and it is what `barIn` adds to each child's content
-    height. The zero-margin walk at 1404-1411 stops a margin reaching `.menu`,
-    `.sub` and `.menu li`, which is the prose rhythm arriving at the lists;
-    `.brand` and `.nav-toggle` are the bar's other two children, both named in
-    `BAR_CHILDREN` at 928-945, and neither is in that walk. `.nav-bar` is
-    `display: flex` with `align-items: center`, so a flex item's cross-axis
-    margin is part of its outer hypothetical size and the line's cross size is
-    the largest of those: a block margin on either child is drawn bar height.
-    0.16.22 closed the bar's own block margin and its comment at 1443-1444 says
-    plainly that a child's is `framing`'s to answer, which nothing answers.
-    Verified: with `.brand { margin-top: 24px }` added at
-    `docs/assets/style.css:121` and nothing else touched, all 23 cases pass and
-    the wide walk goes on reporting 60px against the 60px `--bar` declares, while
-    the brand's outer box is 48px against the menu entry's 42px and `.nav` draws
-    66px - past the 68px `--clear` by less than the `--s2` gap it was picked for,
-    and past it outright at 32px of margin. Narrow
-    `.nav-toggle { margin-top: 16px }` is the same reading on the layout whose
-    bar that button decides.
-  - **Goal**: hold each bar child's block margin to nothing where the bar's own
-    is now held - `auto`, which adds nothing to the line's cross size because an
-    auto cross-axis margin is resolved only after that size is known, or a zero
-    length - walked over `barChildren` rather than listed, so a fourth child
-    added to the bar is covered the way the `BAR_CHILDREN` comparison at
-    1422-1425 already covers it.
-    Read per layout with `declIn`, since `.nav-toggle` is `display: none` in the
-    wide layout and in flow in the narrow one. `framing` itself does not gain a
-    margin term: it is read by `docs: the caret button draws the same box as the
-    link beside it` and by the dropdown room walk, where a margin is not part of
-    the box either is comparing, so the check belongs beside the bar's own pair
-    and not inside the shared helper. `.menu`, `.sub` and `.menu li` keep the
-    walk they have - it asserts a `margin` is declared at all, which is the
-    prose-rhythm premise and not this one.
-  - From: Code Review Override - the bar height premises the per-layout walk does not reach
 - [x] The narrow bar's documented formula is one the sheet stopped writing
   - **Issue**: `DESIGN_LANGUAGE.md:212-215` gives the narrow bar as "the MENU
     button instead and comes to `--s7` plus 2px, 50px", and closes the bullet
@@ -284,3 +191,66 @@ the roadmap section each one came from.
     longhand on the block axis today, and the nav's `border-bottom` is the one
     longhand read at all.
   - From: Code Review Override - the border longhand framing does not take
+- [x] Border Style Gate 1
+  - **Issue**: `framing` at `test/docs-site.test.mjs:937-965` now reads a border
+    width from four routes, and counts every one of them whether or not the box
+    states a style that draws it. `border-style`'s initial is `none`, and a side
+    whose style is `none` or `hidden` is drawn at nothing however wide it is
+    stated. So `.nav-bar { border-width: 8px 0 }` with no style beside it draws no
+    border at all, and the wide walk reports 76px against the 60px `--bar`
+    declares; `.nav-bar { border-top-width: 8px }` is the same reading by the
+    per-side route, at 68px. Both are introduced by 0.16.25: until it, `framing`
+    read `borderWidth(decl.border ?? '0')` and nothing else, so a `border-width`
+    with no `border` key answered 0, which is what a browser draws. The forms that
+    state a style in the shorthand - `border: 1px solid red`, `border-top: 8px
+    solid red` - are right as they stand, and so is the whole of the sheet the
+    repository ships, which states a style wherever it states a width. This
+    direction fails loudly rather than quietly, which is why it was queued rather
+    than fixed in the review turn: `docs: the bar draws the height --bar declares,
+    and the offsets clear it` asserts the drawn height equals `--bar`, so a border
+    nobody can see reads as a taller bar and sends a reader to the wrong term. The
+    other half of the same gate - a style stated with no width, drawn at the 3px
+    `medium` initial and read as 0 - was the quiet direction and was fixed in that
+    turn, by refusing it.
+  - **Goal**: read the side's style beside its width and return 0 for a side whose
+    style is absent, `none` or `hidden`, so `framing` answers the width a browser
+    uses rather than the width the sheet states. The style comes off the same four
+    routes the width does, in the same preference order - `border-${side}-style`,
+    then the style token of `border-${side}`, then `border-style` by the
+    one-to-four order, then the style token of `border` - which needs a
+    `borderStyle` helper beside `borderWidth`, matching the nine style keywords
+    rather than taking a token by position, since a shorthand may write the three
+    components in any order. This is queued rather than done because it is not a
+    local edit: it changes what the helper means, from the widths the sheet states
+    to the widths a browser draws, and three of the twelve sets in `BORDER_FORMS`
+    assert the stated figure today and have to move with it - `border-width: 8px 0`
+    from 16 to 0, `border-width: 1px 2px 3px 4px` from 4 and 6 to 0 and 0, and
+    `border-width: 1px` beside `border-top: 8px solid red` from 9 to 8, since only
+    the side that names a style draws. The refusal added in 0.16.25 for a style
+    with no width stays as it is and is the case to read first; keep the three sets
+    beside it that pin `none`, `hidden` and a width the style answers for. No
+    figure any geometry case asserts today may move: every border in
+    `docs/assets/style.css` states a style wherever it states a width, which is
+    what makes this a latent reading rather than a wrong figure on the site.
+  - From: Code Review Override - the border longhand framing does not take
+- [x] The fold's refusal names neither the sheet nor the rule it was reading
+  - **Issue**: `foldDeclaration` at `test/page-style.mjs:144-159` throws naming the
+    two property names of the pairing it cannot hold and nothing else. It runs at
+    two depths, and at the first of them - inside `declarations`, as `parseRules`
+    walks every rule in the sheet - a single rule anywhere in a 400-line stylesheet
+    refuses the whole sheet, so `styleSheet` throws before any caller has named a
+    selector. Add `border-width: 1px` under an existing `border-top` in
+    `docs/assets/style.css` and the message is "border-width replaces part of
+    border-top and leaves the rest standing...", with no file, no selector and no
+    line - and every test that reads that sheet fails with it at once, which is 24
+    cases in `test/docs-site.test.mjs` plus the resolver's own. The sheet-wide
+    guard above it in the same file is the comparison: it names each offending
+    selector in its message, for exactly this reason.
+  - **Goal**: carry the selector into the message. `declarations` is called from
+    `parseRules` with the rule's body and already has the prelude in hand, and
+    `foldDeclarations` is called from `declarationsFor` and from `declIn` with the
+    rule whose declarations it is folding, so both depths can pass a `what` the way
+    `lengthPx` already takes one. The pairing itself and the decision to refuse it
+    are right and do not change; this is the message a future author of the sheet
+    reads when they hit the one path the guard exists to catch.
+  - From: Code Review Override - the style that decides whether a stated border width is drawn
