@@ -30,7 +30,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { REPO_ROOT } from './helpers.mjs';
-import { specificity, compareSpecificity, styleSheet, pageStyle } from './page-style.mjs';
+import {
+  specificity, compareSpecificity, styleSheet, pageStyle, foldDeclaration,
+} from './page-style.mjs';
 
 const DOCS = join(REPO_ROOT, 'docs');
 
@@ -345,6 +347,51 @@ test('page-style: the one pairing a declaration set cannot hold is refused, not 
       `${css} folds to a set neither property name can answer for`
     );
   }
+
+  // And it names the rule it was reading, at both of the depths it is reached at.
+  // The first is inside `declarations`, as `parseRules` walks the sheet, so one
+  // rule anywhere in a 400-line file refuses the whole sheet before any caller has
+  // named a selector: `styleSheet` itself throws, and every test reading that
+  // sheet fails with it at once. The message carried the two property names and
+  // nothing else, which tells the author of the sheet what was refused and not
+  // where they wrote it - and the sheet-wide pseudo-class guard above names each
+  // offending selector for exactly that reason.
+  for (const [what, css, named] of [
+    [
+      'one rule, refused as the sheet is parsed',
+      '.nav-bar { border-top: 8px solid red; border-width: 1px }',
+      '.nav-bar',
+    ],
+    [
+      'two rules, refused as the cascade folds them',
+      '.nav-bar { border-left: 4px solid red } .nav-bar { border-style: dashed }',
+      '.nav-bar',
+    ],
+    [
+      'a rule inside a width block, named with the block it is stated in',
+      '@media (max-width: 950px) { .nav-bar { border-top: 8px solid red; border-width: 1px } }',
+      '.nav-bar inside @media (max-width: 950px)',
+    ],
+    [
+      'a rule naming several selectors, named as the sheet writes the list',
+      '.nav-bar, .sub { border-bottom: 2px solid red; border-color: blue }',
+      '.nav-bar, .sub',
+    ],
+  ]) {
+    assert.throws(
+      () => styleSheet(css).declarationsFor('.nav-bar'),
+      (err) => err.message.startsWith(`${named}: `) && /replaces part of/.test(err.message),
+      `${what}: the refusal should open by naming ${named}`
+    );
+  }
+
+  // A caller folding a declaration of its own names nothing, and gets the refusal
+  // without a prefix rather than one naming a rule that does not exist.
+  assert.throws(
+    () => foldDeclaration({ 'border-top': '8px solid red' }, 'border-width', '1px'),
+    (err) => err.message.startsWith('border-width replaces part of border-top'),
+    'a direct caller is refused on the same terms, naming only the pairing'
+  );
 
   // And the sheets this repository ships write neither form today, which is the
   // fact that makes the guard worth having rather than in the way.

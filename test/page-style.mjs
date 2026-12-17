@@ -34,8 +34,9 @@
 // is what let a `border-top` outlive the `border` that replaced it.
 
 /**
- * Every rule in a stylesheet, in cascade order, each with its own declarations
- * and the at-rule preludes it sits inside.
+ * Every rule in a stylesheet, in cascade order, each with its own declarations,
+ * the at-rule preludes it sits inside, and the `name` a message about it says -
+ * which is both of those read back out, per `ruleName` below.
  *
  * Walked brace by brace rather than matched with one regex over `{...}`: the
  * regex finds the rules inside an `@media` block but reads them as though they
@@ -58,11 +59,13 @@ function parseRules(css) {
         const close = css.indexOf('}', i);
         const end = close < 0 ? css.length : close;
         const body = css.slice(i + 1, end);
+        const name = ruleName(prelude, at);
         out.push({
           selectors: prelude.split(',').map((sel) => sel.trim()).filter(Boolean),
           at: [...at],
+          name,
           body,
-          declarations: declarations(body),
+          declarations: declarations(body, name),
         });
         i = end;
       }
@@ -73,6 +76,30 @@ function parseRules(css) {
     }
   }
   return out;
+}
+
+/**
+ * How a rule is named in a message about it: the selector list as the sheet
+ * writes it, inside whatever at-rules it sits in.
+ *
+ * `foldDeclaration` below refuses one pairing outright, and it runs at two
+ * depths. The first of them is inside `declarations`, as `parseRules` walks every
+ * rule in the sheet, so one rule anywhere in a 400-line stylesheet refuses the
+ * whole sheet before any caller has named a selector - and the message carried
+ * the two property names of the pairing and nothing else. An author who added
+ * `border-width: 1px` under an existing `border-top` in docs/assets/style.css was
+ * told which pairing was refused and not where it was written, while every test
+ * reading that sheet failed with it at once: 24 cases in test/docs-site.test.mjs
+ * plus the resolver's own. The sheet-wide pseudo-class guard in `styleSheet`
+ * names each offending selector for exactly this reason.
+ *
+ * The at-rules are named with it because the same selector is stated inside a
+ * width block as often as at the top level in the sheets this module reads, and
+ * a message naming `.nav-bar` alone sends the author to whichever of the two they
+ * look at first.
+ */
+function ruleName(prelude, at) {
+  return at.length ? `${prelude} inside ${at.join(' inside ')}` : prelude;
 }
 
 /** The four sides of a box, in CSS's own one-to-four value order. */
@@ -140,16 +167,21 @@ const SHORTHANDS = {
 /**
  * Fold one declaration into a set, as the cascade folds it: a shorthand clears
  * the keys it writes over, per `SHORTHANDS` above.
+ *
+ * `what` names the rule being folded, the way `lengthPx` below takes one, and is
+ * carried into the one message this function throws - see `ruleName` above for
+ * why that matters more here than anywhere else in the module. A direct caller
+ * that names nothing still gets the refusal, without a prefix.
  */
-export function foldDeclaration(into, name, value) {
+export function foldDeclaration(into, name, value, what) {
   const shorthand = SHORTHANDS[name];
   if (shorthand) {
     const straddled = shorthand.straddles.filter((key) => key in into);
     if (straddled.length) {
       throw new Error(
-        `${name} replaces part of ${straddled.join(', ')} and leaves the rest standing, `
-        + 'which a declaration set keyed on property names as written cannot hold: '
-        + 'neither name can be made to answer for the mixture'
+        `${what ? `${what}: ` : ''}${name} replaces part of ${straddled.join(', ')} and leaves `
+        + 'the rest standing, which a declaration set keyed on property names as written '
+        + 'cannot hold: neither name can be made to answer for the mixture'
       );
     }
     for (const key of shorthand.resets) delete into[key];
@@ -159,8 +191,8 @@ export function foldDeclaration(into, name, value) {
 }
 
 /** Fold a whole rule's declarations into a set, in the order the rule states them. */
-export function foldDeclarations(into, source) {
-  for (const [name, value] of Object.entries(source)) foldDeclaration(into, name, value);
+export function foldDeclarations(into, source, what) {
+  for (const [name, value] of Object.entries(source)) foldDeclaration(into, name, value, what);
   return into;
 }
 
@@ -169,12 +201,12 @@ export function foldDeclarations(into, source) {
  * so `.card { border: 1px solid; border-top: 2px solid }` keeps both keys and
  * the same pair written the other way round keeps only the shorthand.
  */
-function declarations(body) {
+function declarations(body, what) {
   const out = {};
   for (const decl of body.split(';')) {
     const at = decl.indexOf(':');
     if (at < 0) continue;
-    foldDeclaration(out, decl.slice(0, at).trim(), decl.slice(at + 1).trim());
+    foldDeclaration(out, decl.slice(0, at).trim(), decl.slice(at + 1).trim(), what);
   }
   return out;
 }
@@ -253,7 +285,7 @@ export function styleSheet(css) {
     for (const rule of rules) {
       if (rule.at.length) continue;
       if (!rule.selectors.includes(selector)) continue;
-      foldDeclarations(out, rule.declarations);
+      foldDeclarations(out, rule.declarations, rule.name);
     }
     return out;
   }

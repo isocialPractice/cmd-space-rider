@@ -2,6 +2,63 @@
 
 > 41 earlier entries in `CHANGELOG-2026.md`, newest first.
 
+## [1.0.0-alpha.0.16.26] - 2026-12-17
+
+### Fixed
+
+- **A stated border width was counted whether or not a style beside it drew
+  one.** `border-style`'s initial is `none`, and a side whose style is absent,
+  `none` or `hidden` is drawn at nothing however wide it is stated. `framing` in
+  `test/docs-site.test.mjs` read a width off four routes as of 0.16.25 and counted
+  every one of them on its own, so `.nav-bar { border-width: 8px 0 }` with no
+  style beside it reported 76px of bar against the 60px `--bar` declares, and
+  `.nav-bar { border-top-width: 8px }` was the same reading by the per-side route
+  at 68px. Both arrived with 0.16.25: until it the border half read
+  `borderWidth(decl.border ?? '0')` and nothing else, so a `border-width` with no
+  `border` key answered 0, which is what a browser draws. Each side's style is now
+  read beside its width, off the same four routes in the same preference order -
+  `border-<side>-style`, the style token of `border-<side>`, `border-style` by the
+  one-to-four order, then the style token of `border` - through a `borderStyle`
+  helper that matches the ten `<line-style>` keywords rather than taking a token
+  by position, since a shorthand may write its three components in any order. A
+  side shorthand naming no style of its own resets that side to the `none` initial
+  as a browser does, rather than falling through to the `border-style` beside it,
+  so `border-style: solid; border-top: 8px` draws nothing on the top and the
+  medium initial on the other three. The refusal 0.16.25 added for a style whose
+  width no route states is unchanged, and is now reached after the style is
+  weighed rather than before. The figure the helper answers with is therefore the
+  width a browser draws rather than the width the sheet states: three sets in
+  `BORDER_FORMS` moved with it - `border-width: 8px 0` from 16 to 0,
+  `border-width: 1px 2px 3px 4px` from 4 and 6 to 0 and 0, and `border-width: 1px`
+  beside `border-top: 8px solid red` from 9 and 2 to 8 and 0 - each gaining a set
+  beside it where a style does draw. No figure any geometry case asserts has
+  moved, every border in `docs/assets/style.css` stating a style wherever it
+  states a width, which is what kept this a latent reading rather than a wrong
+  figure on the site. Verified on an otherwise unchanged sheet:
+  `.nav-bar { border-width: 8px 0 }` now leaves the wide walk reporting the 60px
+  `--bar` declares, which is what a browser draws, and the same declaration under
+  a `border-style: solid` fails the walk at the 76px it really is.
+
+- **The fold's refusal named neither the sheet nor the rule it was reading.**
+  `foldDeclaration` in `test/page-style.mjs` refuses one pairing outright -
+  `border-width: 1px` replacing the width inside an earlier
+  `border-top: 8px solid red` and leaving its style and colour standing - and it
+  threw naming the two property names and nothing else. It runs at two depths, and
+  at the first of them, inside the parse as every rule in the sheet is walked, a
+  single rule anywhere in a 400-line stylesheet refuses the whole sheet before any
+  caller has named a selector: adding `border-width: 1px` under `.card`'s existing
+  `border-top` failed the resolver's own cases and all 24 in
+  `test/docs-site.test.mjs` at once, with no file, no selector and no line in the
+  message. Each rule now carries the name a message about it says - its selector
+  list as the sheet writes it, inside whatever at-rules it sits in - and both
+  depths pass it in the way `lengthPx` already takes one, so that same edit now
+  reads "`.card`: border-width replaces part of border-top...", and the one inside
+  a width block reads "`.sub` inside `@media (max-width: 950px)`: ...". The
+  sheet-wide pseudo-class guard names each offending selector for the same reason.
+  A caller folding a declaration of its own names nothing and gets the refusal
+  without a prefix, which `test/page-style.test.mjs` pins beside the four shapes of
+  rule.
+
 ## [1.0.0-alpha.0.16.25] - 2026-12-16
 
 ### Fixed

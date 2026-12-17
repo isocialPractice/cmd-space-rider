@@ -769,6 +769,32 @@ function side(shorthand, which) {
 const borderWidth = (shorthand) => String(shorthand).trim().split(/\s+/)[0];
 
 /**
+ * The ten keywords `<line-style>` takes, which is the whole of what decides
+ * whether a border is drawn at all.
+ */
+const LINE_STYLES = [
+  'none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset',
+];
+
+/**
+ * The style out of a border shorthand, the all-sides `border` and a per-side
+ * `border-top` alike, or undefined for one that states none.
+ *
+ * Matched against the keywords rather than taken by position, which is the one
+ * place this differs from `borderWidth` above: a shorthand may write its three
+ * components in any order, so `border: solid 1px red` and `border: red 1px solid`
+ * are the same declaration and only the width is reliably first. The width reader
+ * can take the leading token because a shorthand that leads with something else
+ * states no width at all, and `px` refuses what it hands over.
+ *
+ * Undefined is the shorthand's own reset rather than an absence: `border: 1px`
+ * sets every style it writes to the `none` initial, so a side read through a
+ * shorthand that names no style draws nothing. `framing` below reads it that way.
+ */
+const borderStyle = (shorthand) => String(shorthand).trim().split(/\s+/)
+  .find((token) => LINE_STYLES.includes(token));
+
+/**
  * Which layout a width query selects, or null for a prelude that is not one.
  *
  * `max-width` is the narrow layout's half of the boundary and `min-width` is the
@@ -837,8 +863,12 @@ function declIn(layout, ...selectors) {
   // in a later one leaves both keys standing, and `framing` below - which prefers
   // the side, because that is the order the cascade resolves the two in - answers
   // for a declaration a browser has already thrown away.
+  //
+  // Each rule is named as it is folded, so the one pairing `foldDeclaration`
+  // refuses says which rule of the sheet carried it - the layout fold being the
+  // second of the two depths that refusal is reached at.
   const decl = {};
-  for (const { rule } of matched) foldDeclarations(decl, rule.declarations);
+  for (const { rule } of matched) foldDeclarations(decl, rule.declarations, rule.name);
   // Recorded while `boxesRead` below is holding the door open, so the boxes a
   // bar child's height is read from are known from the reading itself.
   const asked = selectors.join(' + ');
@@ -920,19 +950,34 @@ function boxesRead(read) {
  * resolver refuses a length it cannot resolve rather than answering 3px, and
  * nothing in either sheet writes a border that way.
  *
- * `border-style` and `border-top-style` are the same value by a route that
- * reaches no width key at all, so they are refused here rather than in `px`. A
- * style alone draws at the `medium` initial - `.nav-bar { border-style: solid }`
- * is 3px above the bar and 3px below it - and nothing read it: verified on an
- * otherwise unchanged sheet, all 24 cases here stayed green while the wide walk
- * went on reporting 60px against the 60px --bar declares and `.nav` drew 66px,
- * which is 6px of the --s2 gap --clear was picked to leave under the bar.
+ * A side's width is only half of what it draws, and 0.16.26 closed the other
+ * half: `border-style`'s initial is `none`, and a side whose style is absent,
+ * `none` or `hidden` is drawn at nothing however wide a width it states. So the
+ * style is read beside the width, off the same four routes in the same
+ * preference order, and the figure this helper answers with is the width a
+ * browser draws rather than the width the sheet states. Until 0.16.26 the width
+ * was counted on its own, and `.nav-bar { border-width: 8px 0 }` with no style
+ * beside it reported 76px of bar against the 60px --bar declares - a border
+ * nobody can see read as a taller bar and sent a reader to the wrong term.
+ * `.nav-bar { border-top-width: 8px }` was the same reading by the per-side
+ * route, at 68px. Both arrived with 0.16.25: until it, the border half read
+ * `borderWidth(decl.border ?? '0')` and nothing else, so a `border-width` with no
+ * `border` key answered 0, which is what a browser draws.
  *
- * What is still not modelled is the other half of that gate: a stated width whose
- * style is the `none` initial is drawn at nothing, and this helper counts it.
- * That direction fails loudly rather than quietly - the bar walk asserts the
- * drawn height equals --bar, so a border nobody can see reads as a taller bar -
- * which is why it is queued rather than answered for here. See TODO.md.
+ * `border-style` and `border-top-style` are the other direction of that same
+ * gate, and the quiet one: a style stated with no width of any kind draws at the
+ * 3px `medium` initial, by a route that reaches no width key for `px` to refuse.
+ * So it is refused here instead, on the same bargain. It left all 24 cases here
+ * green while the wide walk went on reporting 60px against the 60px --bar
+ * declares and `.nav` drew 66px, which is 6px of the --s2 gap --clear was picked
+ * to leave under the bar. A style that draws nothing is still nothing, so `none`
+ * and `hidden` answer 0 rather than throwing.
+ *
+ * A side shorthand naming no style of its own resets that side's style to the
+ * `none` initial, exactly as a browser does, rather than falling through to the
+ * `border-style` beside it: `border-style: solid; border-top: 8px` draws nothing
+ * on the top and the 3px medium on the other three. That is the one place the two
+ * halves read their routes differently, and `borderStyle` records why.
  */
 function framing(decl, named, axis = 'block') {
   const [from, to] = axis === 'block' ? ['top', 'bottom'] : ['left', 'right'];
@@ -942,24 +987,32 @@ function framing(decl, named, axis = 'block') {
       ?? (`border-${which}` in decl ? borderWidth(decl[`border-${which}`]) : undefined)
       ?? ('border-width' in decl ? side(decl['border-width'], which) : undefined)
       ?? ('border' in decl ? borderWidth(decl.border) : undefined);
-    if (width !== undefined) return px(width, `${named} border-${which} width`);
 
-    // No route states a width, so the used width is whatever the side's style
-    // makes of the `medium` initial: nothing for `none` and `hidden`, and 3px for
-    // anything that draws. A style stated with no width is the one form that
-    // never reaches `px` - there is no width key for it to refuse - so the
-    // refusal is made here instead, on the same bargain. `border-top: solid red`
-    // and `border: solid red` do reach it, since both set a key whose leading
-    // token is the style.
+    // The same four routes, in the same order. A shorthand that states no style
+    // answers `none` rather than passing the question on, because that is what it
+    // writes: the two `?? 'none'` are the shorthand's own reset and not a default
+    // for a route that said nothing.
     const stated = decl[`border-${which}-style`]
-      ?? ('border-style' in decl ? side(decl['border-style'], which) : undefined);
-    if (stated !== undefined && !['none', 'hidden'].includes(stated)) {
+      ?? (`border-${which}` in decl ? borderStyle(decl[`border-${which}`]) ?? 'none' : undefined)
+      ?? ('border-style' in decl ? side(decl['border-style'], which) : undefined)
+      ?? ('border' in decl ? borderStyle(decl.border) ?? 'none' : undefined);
+
+    // A side with no style that draws is drawn at nothing, whatever width any
+    // route states for it.
+    if (stated === undefined || ['none', 'hidden'].includes(stated)) return 0;
+
+    // It draws, so the stated width is the drawn one - and a style stated with no
+    // width at all is the `medium` initial, which this resolver refuses rather
+    // than answering 3px for. `border-top: solid red` and `border: solid red` are
+    // refused in `px` instead, since both set a key whose leading token is read as
+    // the width.
+    if (width === undefined) {
       throw new Error(
         `${named} states border-${which}-style: ${stated} and no width of any kind, so that `
         + 'border is drawn at the 3px `medium` initial, which this resolver does not resolve'
       );
     }
-    return 0;
+    return px(width, `${named} border-${which} width`);
   };
   return pad(from) + pad(to) + edge(from) + edge(to);
 }
@@ -1108,6 +1161,15 @@ function inFlow(decl) {
  * beside the shorthand it overrode is not: `foldDeclarations` has already cleared
  * the second of those pairs.
  *
+ * The pair is the width a browser draws and not the width the sheet states, which
+ * is what moved three of these figures in 0.16.26: a side whose style is absent,
+ * `none` or `hidden` draws nothing however wide it is stated, so `border-width`
+ * with no style beside it answers 0 on both axes, and a `border-width` under a
+ * `border-top: 8px solid red` answers for the one side that names a style. Each of
+ * the three has a set beside it where a style does draw, which is the form the
+ * shipped sheet writes and the only form the figures the site rests on come out
+ * of.
+ *
  * The forms that state only a style - whose width is the `medium` initial - sit in
  * the assertions after the table instead, since what they have to answer is a
  * refusal rather than a figure.
@@ -1141,27 +1203,57 @@ const BORDER_FORMS = [
     inline: 2,
   },
   {
-    what: 'border-width, which sets no border key for the shorthand reader to find',
+    what: 'border-width with no style, which is a width a browser draws at nothing',
     decl: { 'border-width': '8px 0' },
-    block: 16,
+    block: 0,
     inline: 0,
   },
   {
-    what: 'border-width in all four values, read by the same one-to-four order as padding',
+    what: 'the same widths with a style on one of the two sides, where only that side draws',
+    decl: { 'border-width': '8px 0', 'border-top-style': 'solid' },
+    block: 8,
+    inline: 0,
+  },
+  {
+    what: 'border-width in all four values, none of which is drawn without a style',
     decl: { 'border-width': '1px 2px 3px 4px' },
+    block: 0,
+    inline: 0,
+  },
+  {
+    what: 'the same four values with a style beside them, which draws all four',
+    decl: { 'border-width': '1px 2px 3px 4px', 'border-style': 'solid' },
     block: 4,
     inline: 6,
   },
   {
-    what: 'a side shorthand over border-width, each answering for its own sides',
+    what: 'a side shorthand over border-width, where only the side names a style',
     decl: { 'border-width': '1px', 'border-top': '8px solid red' },
-    block: 9,
-    inline: 2,
+    block: 8,
+    inline: 0,
   },
   {
     what: 'a per-side width longhand, which outranks the side shorthand carrying it',
     decl: { 'border-top': '8px solid red', 'border-top-width': '2px' },
     block: 2,
+    inline: 0,
+  },
+  {
+    what: 'a per-side width with no style, the second route a stated width is drawn at nothing by',
+    decl: { 'border-top-width': '8px' },
+    block: 0,
+    inline: 0,
+  },
+  {
+    what: 'the same width with its own style longhand beside it, which draws it',
+    decl: { 'border-top-width': '8px', 'border-top-style': 'solid' },
+    block: 8,
+    inline: 0,
+  },
+  {
+    what: 'a side shorthand naming no style, which resets that side and leaves the rest drawn',
+    decl: { 'border-style': 'solid', 'border-width': '0 0 4px', 'border-top': '8px' },
+    block: 4,
     inline: 0,
   },
   {
@@ -1187,6 +1279,14 @@ test('docs: framing reads a border in every form the sheet may state one', () =>
   // sheet would go on passing for as long as the sheet stays in the one form the
   // old reader could take, which is exactly how this went unseen through four
   // rounds of closing the bar's other height terms.
+  //
+  // 0.16.25 then counted every width it had learned to read whether or not a style
+  // beside it drew one, which is the whole of what 0.16.26 closed: the pairs below
+  // are the width a browser draws, so `border-width: 8px 0` alone is 0 and the
+  // same declaration under a `border-style: solid` is 16. The shipped sheet states
+  // a style wherever it states a width, which is what kept this a latent reading
+  // rather than a wrong figure on the site - and the reason every form here is
+  // stated rather than read off the sheet.
   for (const { what, decl, block, inline } of BORDER_FORMS) {
     assert.equal(
       framing(decl, what), block,
