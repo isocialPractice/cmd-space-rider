@@ -8,51 +8,40 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
-### Code Review Override - the width reader's comment says a border shorthand leads with its width
+### Code Review Override - the refusal the width reader's bargain rests on is pinned by nothing
 
 #### Found Issues
 
-- [ ] The two border readers disagree in comment about where a width sits
-  - **Issue**: `borderStyle`'s comment at `test/docs-site.test.mjs:783-788` justifies
-    `borderWidth` taking the leading token with two clauses its own examples refute.
-    It names `border: solid 1px red` and `border: red 1px solid` as the same
-    declaration and then says "only the width is reliably first", when the width is
-    the second token in both of them; and it says "a shorthand that leads with
-    something else states no width at all", when `border: solid 1px red` leads with
-    a style and states a width of 1px. The clause after those two is the true reason
-    and is the one the code actually rests on - `px` refuses the non-length token
-    `borderWidth` hands back, so `framing({ border: 'solid 1px red' })` throws
-    rather than answering 2px, and the existing refusal case for
-    `{ 'border-top': 'solid red' }` pins exactly that. No input makes the code
-    wrong, which is why this is a comment finding and not a fix: the cost is that
-    the next author to extend `borderWidth` to read an out-of-order shorthand is
-    told there is nothing there to extend. `borderWidth`'s own comment at 761-763
-    says the same untrue thing more plainly - "The width out of a border shorthand,
-    which leads with it" - and 0.16.26 left it standing beside a new comment that
-    correctly says the three components may be written in any order, so the file now
-    holds two adjacent comments contradicting each other about the one fact the pair
-    of readers is built on.
-  - **Goal**: say the true property in both comments. No component of a border
-    shorthand is reliably first; `borderWidth` takes the leading token anyway
-    because an out-of-order shorthand hands it something that is not a length and
-    `px` refuses it loudly, which is the module's standing bargain rather than a
-    claim about where the width sits. `borderWidth`'s "which leads with it" moves
-    with it; the rest of that sentence - "the all-sides `border` and a per-side
-    `border-top` alike, since both are the same three components in the same order"
-    - is about the two shorthands carrying the same components as each other and is
-    right as it stands. Settle the two "one place" claims while there: 783 calls
-    keyword matching "the one place this differs from `borderWidth` above" and
-    `framing`'s last paragraph at 976-980 calls the side shorthand's `?? 'none'`
-    reset "the one place the two halves read their routes differently", and both
-    cannot be the one place. The reset is not in fact a difference between the two
-    halves - the width half never falls through a present `border-<side>` either,
-    since `borderWidth` returns a token for any value a key holds - so the matching
-    strategy is the difference and the reset is the same behaviour reached a
-    different way. Nothing about a figure changes: `BORDER_FORMS` and the refusals
-    after it stay exactly as they are, and a style in the leading position is
-    already pinned by the `{ 'border-top': 'solid red' }` case, which a positional
-    reader taking the second token would fail.
-  - From: Code Review Override - the width reader's comment says a border shorthand leads with its width
+- [ ] No case pins the refusal the width reader's bargain rests on
+  - **Issue**: the two comments rewritten this turn rest `borderWidth` on a
+    bargain rather than on position, and both name the input that bargain is
+    paid in. `test/docs-site.test.mjs:765-775` says `border: solid 1px red`
+    hands the style back and `border: red 1px solid` hands back the colour, and
+    791-800 says `framing({ border: 'solid 1px red' })` "throws out of `px`
+    rather than answering 2px for a 1px border". Neither input is in the suite.
+    `BORDER_FORMS` at 1194-1282 states every form the sheet may write, and the
+    refusals after it cover `{ 'border-top': 'solid red' }` at 1329-1333 and the
+    three `border-style` routes at 1343-1353 - every one of them width-first or
+    width-less, and not one of them out of order. So the claim the pair of
+    readers is now built on is the claim nothing holds them to. The existing
+    refusal does catch the likeliest rewrite: a `borderWidth` that found the
+    first length-looking token instead of the first token would hand back
+    undefined for `solid red`, and `framing` would throw its own "does not
+    resolve" message against that case's `/cannot resolve/`. It says nothing
+    about `border: solid 1px red`, which the same rewrite would answer 2px for
+    in silence - the comment's own counter-example passing as an improvement.
+    Verified against the readers as they stand: both shorthands throw `carries a
+    length this resolver cannot resolve`, on `solid` and on `red` respectively.
+  - **Goal**: add the two out-of-order shorthands to the refusal block after
+    `BORDER_FORMS`, beside `{ 'border-top': 'solid red' }` and on the same
+    `/cannot resolve/` match, so the bargain is held to the inputs the comments
+    cite rather than only to the width-less ones: `{ border: 'solid 1px red' }`
+    for a style in the leading position and `{ border: 'red 1px solid' }` for a
+    colour in it. Nothing else moves. `BORDER_FORMS` stays exactly as it is,
+    since neither input is a form either sheet writes and neither answers with a
+    figure, and the comments need no further edit - this is the case that makes
+    them true of the suite as well as of the code.
+  - From: Code Review Override - the refusal the width reader's bargain rests on is pinned by nothing
 
 ## Quick Wins
 
@@ -87,33 +76,8 @@ assertions stay in `test/`.
 Finished items, archived from `## Current` with the `From:` line recording
 the roadmap section each one came from.
 
-> 282 earlier items in `TODO-archive.md`, newest last.
+> 283 earlier items in `TODO-archive.md`, newest last.
 
-- [x] The narrow bar's documented formula is one the sheet stopped writing
-  - **Issue**: `DESIGN_LANGUAGE.md:212-215` gives the narrow bar as "the MENU
-    button instead and comes to `--s7` plus 2px, 50px", and closes the bullet
-    with "Every term is a token the thing itself uses, so the declared height and
-    the drawn one move together". The sheet declares
-    `--bar: calc(14px + 4 * var(--s2) + 4px)` at `docs/assets/style.css:352`, and
-    the comment above it at 344-351 records that it was rewritten out of `--s7`
-    on purpose, because "`--s7` folded the button's own box together with the
-    bar's padding into one token that named neither, so a change to `--s2` moved
-    the wide `--bar` above and left this one declaring a height nothing drew".
-    So the document still states the formula the change replaced, directly before
-    the sentence the change was made to make true, and `--s7` appears nowhere in
-    the narrow block. The sum is right - `--s7` is 48px and 48 + 2 is the same
-    50px - so a reader checking the figure finds it and a reader checking the
-    terms finds a different three. The wide half of the same bullet is exact and
-    matches `--bar: calc(var(--s5) + 4 * var(--s2) + 4px)` term for term, which
-    is what the narrow half was rewritten to match.
-  - **Goal**: give the narrow bar in the terms the sheet writes - the MENU
-    button's 14px line box with `--s2` above and below it inside a 1px border,
-    in the bar's own `--s2` padding, under the nav's 2px border, 50px - so the
-    bullet's closing sentence is true of both layouts and the two halves are
-    read the same way. The 50px figure, the wide half and the rest of the bullet
-    are right as they stand and do not move. Nothing in `docs/assets/style.css`
-    changes: the sheet is the side that is correct.
-  - From: Code Review Override - the bar height premises the per-layout walk does not reach
 - [x] A control's block margin inside a bar child is bar height nothing counts
   - **Issue**: 0.16.23 holds every direct child of `.nav-bar` to a zero block
     margin at `test/docs-site.test.mjs:1540-1548`, which closes the margin on
@@ -254,3 +218,44 @@ the roadmap section each one came from.
     are right and do not change; this is the message a future author of the sheet
     reads when they hit the one path the guard exists to catch.
   - From: Code Review Override - the style that decides whether a stated border width is drawn
+- [x] The two border readers disagree in comment about where a width sits
+  - **Issue**: `borderStyle`'s comment at `test/docs-site.test.mjs:783-788` justifies
+    `borderWidth` taking the leading token with two clauses its own examples refute.
+    It names `border: solid 1px red` and `border: red 1px solid` as the same
+    declaration and then says "only the width is reliably first", when the width is
+    the second token in both of them; and it says "a shorthand that leads with
+    something else states no width at all", when `border: solid 1px red` leads with
+    a style and states a width of 1px. The clause after those two is the true reason
+    and is the one the code actually rests on - `px` refuses the non-length token
+    `borderWidth` hands back, so `framing({ border: 'solid 1px red' })` throws
+    rather than answering 2px, and the existing refusal case for
+    `{ 'border-top': 'solid red' }` pins exactly that. No input makes the code
+    wrong, which is why this is a comment finding and not a fix: the cost is that
+    the next author to extend `borderWidth` to read an out-of-order shorthand is
+    told there is nothing there to extend. `borderWidth`'s own comment at 761-763
+    says the same untrue thing more plainly - "The width out of a border shorthand,
+    which leads with it" - and 0.16.26 left it standing beside a new comment that
+    correctly says the three components may be written in any order, so the file now
+    holds two adjacent comments contradicting each other about the one fact the pair
+    of readers is built on.
+  - **Goal**: say the true property in both comments. No component of a border
+    shorthand is reliably first; `borderWidth` takes the leading token anyway
+    because an out-of-order shorthand hands it something that is not a length and
+    `px` refuses it loudly, which is the module's standing bargain rather than a
+    claim about where the width sits. `borderWidth`'s "which leads with it" moves
+    with it; the rest of that sentence - "the all-sides `border` and a per-side
+    `border-top` alike, since both are the same three components in the same order"
+    - is about the two shorthands carrying the same components as each other and is
+    right as it stands. Settle the two "one place" claims while there: 783 calls
+    keyword matching "the one place this differs from `borderWidth` above" and
+    `framing`'s last paragraph at 976-980 calls the side shorthand's `?? 'none'`
+    reset "the one place the two halves read their routes differently", and both
+    cannot be the one place. The reset is not in fact a difference between the two
+    halves - the width half never falls through a present `border-<side>` either,
+    since `borderWidth` returns a token for any value a key holds - so the matching
+    strategy is the difference and the reset is the same behaviour reached a
+    different way. Nothing about a figure changes: `BORDER_FORMS` and the refusals
+    after it stay exactly as they are, and a style in the leading position is
+    already pinned by the `{ 'border-top': 'solid red' }` case, which a positional
+    reader taking the second token would fail.
+  - From: Code Review Override - the width reader's comment says a border shorthand leads with its width
