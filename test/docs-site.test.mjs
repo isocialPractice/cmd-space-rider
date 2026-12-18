@@ -758,13 +758,21 @@ function side(shorthand, which) {
 }
 
 /**
- * The width out of a border shorthand, which leads with it - the all-sides
+ * The leading token of a border shorthand, read as its width - the all-sides
  * `border` and a per-side `border-top` alike, since both are the same three
  * components in the same order.
  *
- * A shorthand stating no width leaves a style or a colour here, which `px` then
- * refuses rather than resolving to the 3px `medium` means. Neither sheet writes
- * one that way.
+ * No component of the three is reliably first, so this is a bargain rather than
+ * a claim about position: `border: solid 1px red` states a width of 1px and
+ * hands the style back here, and `border: red 1px solid` hands back the colour.
+ * What makes taking the leading token safe is that neither of those is a length:
+ * `px` refuses a token it cannot resolve rather than answering something
+ * plausible, so the inputs this reader is wrong about throw instead of returning
+ * a figure. A shorthand stating no width at all - `border: solid red`, whose
+ * width is the 3px `medium` initial - leaves a style or a colour here and is
+ * refused by that same route. Neither sheet writes a border in either form, and
+ * the refusal case for `{ 'border-top': 'solid red' }` after `BORDER_FORMS` pins
+ * the path both take.
  */
 const borderWidth = (shorthand) => String(shorthand).trim().split(/\s+/)[0];
 
@@ -783,9 +791,13 @@ const LINE_STYLES = [
  * Matched against the keywords rather than taken by position, which is the one
  * place this differs from `borderWidth` above: a shorthand may write its three
  * components in any order, so `border: solid 1px red` and `border: red 1px solid`
- * are the same declaration and only the width is reliably first. The width reader
- * can take the leading token because a shorthand that leads with something else
- * states no width at all, and `px` refuses what it hands over.
+ * say the same thing as `border: 1px solid red`, and no component of the three is
+ * reliably first. The width reader takes the leading token anyway, on the bargain
+ * recorded there rather than on position - an out-of-order shorthand hands it a
+ * style or a colour, which is not a length, so `framing({ border: 'solid 1px
+ * red' })` throws out of `px` rather than answering 2px for a 1px border. A
+ * keyword match has no such edge to trade away, which is why this half does not
+ * make the same bargain.
  *
  * Undefined is the shorthand's own reset rather than an absence: `border: 1px`
  * sets every style it writes to the `none` initial, so a side read through a
@@ -976,8 +988,13 @@ function boxesRead(read) {
  * A side shorthand naming no style of its own resets that side's style to the
  * `none` initial, exactly as a browser does, rather than falling through to the
  * `border-style` beside it: `border-style: solid; border-top: 8px` draws nothing
- * on the top and the 3px medium on the other three. That is the one place the two
- * halves read their routes differently, and `borderStyle` records why.
+ * on the top and the 3px medium on the other three. The width half stops at a
+ * present side shorthand the same way, and the two `?? 'none'` below are the only
+ * reason the style half needs a clause of its own to do it: `borderWidth` hands
+ * back a token for any value a key holds, so a width route that reaches a
+ * `border-top` can never fall through to the `border-width` beside it either.
+ * The one place the two halves genuinely read a shorthand differently is how each
+ * picks its token out of it, which `borderStyle` records.
  */
 function framing(decl, named, axis = 'block') {
   const [from, to] = axis === 'block' ? ['top', 'bottom'] : ['left', 'right'];
