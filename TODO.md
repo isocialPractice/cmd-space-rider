@@ -8,40 +8,50 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
-### Code Review Override - the refusal the width reader's bargain rests on is pinned by nothing
+### Code Review Override - the new refusal cases' comment says the suite was blind to a rewrite it was already catching
 
 #### Found Issues
 
-- [ ] No case pins the refusal the width reader's bargain rests on
-  - **Issue**: the two comments rewritten this turn rest `borderWidth` on a
-    bargain rather than on position, and both name the input that bargain is
-    paid in. `test/docs-site.test.mjs:765-775` says `border: solid 1px red`
-    hands the style back and `border: red 1px solid` hands back the colour, and
-    791-800 says `framing({ border: 'solid 1px red' })` "throws out of `px`
-    rather than answering 2px for a 1px border". Neither input is in the suite.
-    `BORDER_FORMS` at 1194-1282 states every form the sheet may write, and the
-    refusals after it cover `{ 'border-top': 'solid red' }` at 1329-1333 and the
-    three `border-style` routes at 1343-1353 - every one of them width-first or
-    width-less, and not one of them out of order. So the claim the pair of
-    readers is now built on is the claim nothing holds them to. The existing
-    refusal does catch the likeliest rewrite: a `borderWidth` that found the
-    first length-looking token instead of the first token would hand back
-    undefined for `solid red`, and `framing` would throw its own "does not
-    resolve" message against that case's `/cannot resolve/`. It says nothing
-    about `border: solid 1px red`, which the same rewrite would answer 2px for
-    in silence - the comment's own counter-example passing as an improvement.
-    Verified against the readers as they stand: both shorthands throw `carries a
-    length this resolver cannot resolve`, on `solid` and on `red` respectively.
-  - **Goal**: add the two out-of-order shorthands to the refusal block after
-    `BORDER_FORMS`, beside `{ 'border-top': 'solid red' }` and on the same
-    `/cannot resolve/` match, so the bargain is held to the inputs the comments
-    cite rather than only to the width-less ones: `{ border: 'solid 1px red' }`
-    for a style in the leading position and `{ border: 'red 1px solid' }` for a
-    colour in it. Nothing else moves. `BORDER_FORMS` stays exactly as it is,
-    since neither input is a form either sheet writes and neither answers with a
-    figure, and the comments need no further edit - this is the case that makes
-    them true of the suite as well as of the code.
-  - From: Code Review Override - the refusal the width reader's bargain rests on is pinned by nothing
+- [ ] The comment over the refusal block says the rewrite passed every case here
+  - **Issue**: the comment this turn wrote over the refusal loop,
+    `test/docs-site.test.mjs:1332-1340`, closes "so the one rewrite this bargain
+    exists to stop, a `borderWidth` that found the first length-looking token
+    rather than the first token, would have answered 2px for a 1px border in
+    silence and passed every case here". It would not have passed every case
+    here, and the `TODO` item this turn worked said so in as many words: "The
+    existing refusal does catch the likeliest rewrite ... `framing` would throw
+    its own 'does not resolve' message against that case's `/cannot resolve/`".
+    Verified by making the rewrite. Taken literally - the first token matching a
+    number and a unit - it fails earlier still, at `BORDER_FORMS`' `{ border:
+    'var(--s2) solid red' }`, which is 16px through a token no length pattern
+    matches; so the form the claim has to be tested against also takes a `var()`
+    and `thin`/`medium`/`thick`, and with that one `BORDER_FORMS` passes whole.
+    The test then fails at `test/docs-site.test.mjs:1342`, the width-less
+    `{ 'border-top': 'solid red' }` the block already held: the rewrite leaves
+    that side no width of any kind, so `framing` throws its own "does not
+    resolve" where the case matches `/cannot resolve/`, and `assert.throws`
+    fails on the message. The two new entries never run at all - they sit behind
+    the width-less one in the same loop, and the runner stops a test at its
+    first failed assertion. With that entry dropped, both do answer 2 for a 1px
+    border in silence, which is the half of the claim that holds. So the comment
+    tells a later reader the suite before 0.16.27 said nothing about this
+    rewrite, when what it said was the right failure under a misleading name,
+    and it credits the two cases with reporting a failure they are behind.
+  - **Goal**: say what the cases hold and what they report, which are not the
+    same thing here. The comment should state that the rewrite was already
+    failing the width-less refusal by a message mismatch - a failure that names
+    the `border-style` route rather than the shorthand now answering 2px - and
+    that the two new entries pin the inputs both readers' comments cite rather
+    than being what a run would see fail. Weigh the ordering while it is open:
+    the two out-of-order entries ahead of the width-less one would make the
+    motivating rewrite report the input it is actually about, and no figure
+    moves either way, since all three throw today and the suite is 1005 green
+    before and after. `BORDER_FORMS`, the `/cannot resolve/` match and the
+    `borderWidth` docstring all stay as they are - the docstring's claim that
+    the refusal cases "pin the path all three take" is true as written. The
+    `CHANGELOG` entry for 0.16.27 carried the same claim and has already been
+    corrected, so this is the one place left stating it.
+  - From: Code Review Override - the new refusal cases' comment says the suite was blind to a rewrite it was already catching
 
 ## Quick Wins
 
@@ -76,43 +86,8 @@ assertions stay in `test/`.
 Finished items, archived from `## Current` with the `From:` line recording
 the roadmap section each one came from.
 
-> 283 earlier items in `TODO-archive.md`, newest last.
+> 284 earlier items in `TODO-archive.md`, newest last.
 
-- [x] A control's block margin inside a bar child is bar height nothing counts
-  - **Issue**: 0.16.23 holds every direct child of `.nav-bar` to a zero block
-    margin at `test/docs-site.test.mjs:1540-1548`, which closes the margin on
-    `.brand`, `.nav-toggle` and `.menu`. The box each of those children is
-    measured as is not its own, though: `BAR_CHILDREN` at 928-945 reads
-    `.brand svg` for the mark, and `controlHeight` at 881 for `.menu a`,
-    `.has-sub > button` and `.has-sub > .sub-toggle`, and `controlHeight` is the
-    line box plus `framing` - padding and border, and no margin, its own comment
-    at 876-880 naming the three things it takes. So a margin stated on a control
-    inside a bar child is drawn bar height that no walk reads: `.menu > li` is a
-    flex item of `.menu` and its height is the entry's margin box, and the mark
-    and the text in `.brand` are flex items of the brand. Verified: with
-    `.menu a { margin-top: 8px }` added to `docs/assets/style.css` and nothing
-    else touched, all 23 cases in `test/docs-site.test.mjs` pass and the wide
-    walk goes on reporting 60px against the 60px `--bar` declares, while the
-    entry's margin box is 50px and `.nav` draws 68px - exactly the 68px `--clear`
-    resolves to, so the `--s2` gap picked to sit under the bar is gone and an
-    anchored heading lands flush against it, and at 16px of margin the bar is
-    76px and the heading is under it. `.has-sub > button { margin-top: 8px }`
-    takes it the same way on the caret, and `.brand svg { margin-top: 24px }`
-    takes the brand to a 48px line and the bar to 66px with the same 23 cases
-    green.
-  - **Goal**: hold the block margin of every selector a bar child's height is
-    read from to nothing, where that height is read, so the term is closed at the
-    same depth the sum is built at. Derive the selectors rather than listing them
-    beside `BAR_CHILDREN` - the table already states the children and the walk
-    at 1424-1428 already asserts it names exactly the ones the markup holds, so a
-    second hand-written list would be the thing that drifts. Read per layout with
-    `declIn` the way the children's own pair is, and keep `framing` free of a
-    margin term for the reason 0.16.23 recorded: the caret-box case and the
-    dropdown room walk both read it to compare boxes a margin is no part of.
-    `auto` stays allowed on the same reading as the children's - it adds nothing
-    to a flex line's cross size - and the figures the case asserts today must not
-    move, since no control in the sheet states a block margin.
-  - From: Code Review Override - the margin a bar child's own control carries
 - [x] **Border Style Gate**: A `border-top` or `border-bottom` is drawn height `framing` does not count
   - **Issue**: `framing` at `test/docs-site.test.mjs:873-878` reads padding
     through the longhand where one is stated and the shorthand otherwise, and
@@ -259,3 +234,33 @@ the roadmap section each one came from.
     already pinned by the `{ 'border-top': 'solid red' }` case, which a positional
     reader taking the second token would fail.
   - From: Code Review Override - the width reader's comment says a border shorthand leads with its width
+- [x] No case pins the refusal the width reader's bargain rests on
+  - **Issue**: the two comments rewritten this turn rest `borderWidth` on a
+    bargain rather than on position, and both name the input that bargain is
+    paid in. `test/docs-site.test.mjs:765-775` says `border: solid 1px red`
+    hands the style back and `border: red 1px solid` hands back the colour, and
+    791-800 says `framing({ border: 'solid 1px red' })` "throws out of `px`
+    rather than answering 2px for a 1px border". Neither input is in the suite.
+    `BORDER_FORMS` at 1194-1282 states every form the sheet may write, and the
+    refusals after it cover `{ 'border-top': 'solid red' }` at 1329-1333 and the
+    three `border-style` routes at 1343-1353 - every one of them width-first or
+    width-less, and not one of them out of order. So the claim the pair of
+    readers is now built on is the claim nothing holds them to. The existing
+    refusal does catch the likeliest rewrite: a `borderWidth` that found the
+    first length-looking token instead of the first token would hand back
+    undefined for `solid red`, and `framing` would throw its own "does not
+    resolve" message against that case's `/cannot resolve/`. It says nothing
+    about `border: solid 1px red`, which the same rewrite would answer 2px for
+    in silence - the comment's own counter-example passing as an improvement.
+    Verified against the readers as they stand: both shorthands throw `carries a
+    length this resolver cannot resolve`, on `solid` and on `red` respectively.
+  - **Goal**: add the two out-of-order shorthands to the refusal block after
+    `BORDER_FORMS`, beside `{ 'border-top': 'solid red' }` and on the same
+    `/cannot resolve/` match, so the bargain is held to the inputs the comments
+    cite rather than only to the width-less ones: `{ border: 'solid 1px red' }`
+    for a style in the leading position and `{ border: 'red 1px solid' }` for a
+    colour in it. Nothing else moves. `BORDER_FORMS` stays exactly as it is,
+    since neither input is a form either sheet writes and neither answers with a
+    figure, and the comments need no further edit - this is the case that makes
+    them true of the suite as well as of the code.
+  - From: Code Review Override - the refusal the width reader's bargain rests on is pinned by nothing
