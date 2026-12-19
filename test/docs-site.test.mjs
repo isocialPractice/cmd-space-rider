@@ -771,8 +771,10 @@ function side(shorthand, which) {
  * a figure. A shorthand stating no width at all - `border: solid red`, whose
  * width is the 3px `medium` initial - leaves a style or a colour here and is
  * refused by that same route. Neither sheet writes a border in either form, and
- * the refusal case for `{ 'border-top': 'solid red' }` after `BORDER_FORMS` pins
- * the path both take.
+ * the refusal cases after `BORDER_FORMS` pin the path all three take: the two
+ * out-of-order shorthands named above beside the width-less
+ * `{ 'border-top': 'solid red' }`, so the bargain is held to the inputs this
+ * paragraph cites and not only to the ones that state no width.
  */
 const borderWidth = (shorthand) => String(shorthand).trim().split(/\s+/)[0];
 
@@ -1326,11 +1328,27 @@ test('docs: framing reads a border in every form the sheet may state one', () =>
   // And a border stating no width of its own is refused rather than answered for
   // with the 3px `medium` resolves to. That is the bargain the length resolver
   // strikes, and the reason a figure out of this helper can be trusted at all.
-  assert.throws(
-    () => framing({ 'border-top': 'solid red' }, 'a border with no width'),
-    /cannot resolve/,
-    'a border stating only a style and a colour has a width this resolver does not know'
-  );
+  //
+  // The two out-of-order shorthands are that same bargain paid on an input that
+  // does state a width, and they are the cases both border readers' comments
+  // rest on: `borderWidth` takes the leading token, so `border: solid 1px red`
+  // hands it a style and `border: red 1px solid` hands it a colour, and neither
+  // of those is a length. Until 0.16.27 the refusal covered only the width-less
+  // forms, every one of which is width-first or width-less and none of them out
+  // of order - so the one rewrite this bargain exists to stop, a `borderWidth`
+  // that found the first length-looking token rather than the first token, would
+  // have answered 2px for a 1px border in silence and passed every case here.
+  for (const [what, decl] of [
+    ['a border stating only a style and a colour', { 'border-top': 'solid red' }],
+    ['a shorthand leading with its style over a 1px width', { border: 'solid 1px red' }],
+    ['a shorthand leading with its colour over the same width', { border: 'red 1px solid' }],
+  ]) {
+    assert.throws(
+      () => framing(decl, what),
+      /cannot resolve/,
+      `${what}: the leading token this reader takes as the width is not a length this resolver knows`
+    );
+  }
 
   // `border-style` and `border-top-style` are that same value by a route that
   // sets no width key at all, so nothing was there for `px` to refuse and the
