@@ -8,49 +8,47 @@ its origin survives archiving into `## Complete`.
 
 ### Create and Deploy GitHub Pages Override
 
-### Code Review Override - the new refusal cases' comment says the suite was blind to a rewrite it was already catching
+### Code Review Override - the refusal comment's two paragraphs disagree about what a run sees fail
 
-#### Found Issues
+#### Resolve Issues
 
-- [ ] The comment over the refusal block says the rewrite passed every case here
-  - **Issue**: the comment this turn wrote over the refusal loop,
-    `test/docs-site.test.mjs:1332-1340`, closes "so the one rewrite this bargain
-    exists to stop, a `borderWidth` that found the first length-looking token
-    rather than the first token, would have answered 2px for a 1px border in
-    silence and passed every case here". It would not have passed every case
-    here, and the `TODO` item this turn worked said so in as many words: "The
-    existing refusal does catch the likeliest rewrite ... `framing` would throw
-    its own 'does not resolve' message against that case's `/cannot resolve/`".
-    Verified by making the rewrite. Taken literally - the first token matching a
-    number and a unit - it fails earlier still, at `BORDER_FORMS`' `{ border:
-    'var(--s2) solid red' }`, which is 16px through a token no length pattern
-    matches; so the form the claim has to be tested against also takes a `var()`
-    and `thin`/`medium`/`thick`, and with that one `BORDER_FORMS` passes whole.
-    The test then fails at `test/docs-site.test.mjs:1342`, the width-less
-    `{ 'border-top': 'solid red' }` the block already held: the rewrite leaves
-    that side no width of any kind, so `framing` throws its own "does not
-    resolve" where the case matches `/cannot resolve/`, and `assert.throws`
-    fails on the message. The two new entries never run at all - they sit behind
-    the width-less one in the same loop, and the runner stops a test at its
-    first failed assertion. With that entry dropped, both do answer 2 for a 1px
-    border in silence, which is the half of the claim that holds. So the comment
-    tells a later reader the suite before 0.16.27 said nothing about this
-    rewrite, when what it said was the right failure under a misleading name,
-    and it credits the two cases with reporting a failure they are behind.
-  - **Goal**: say what the cases hold and what they report, which are not the
-    same thing here. The comment should state that the rewrite was already
-    failing the width-less refusal by a message mismatch - a failure that names
-    the `border-style` route rather than the shorthand now answering 2px - and
-    that the two new entries pin the inputs both readers' comments cite rather
-    than being what a run would see fail. Weigh the ordering while it is open:
-    the two out-of-order entries ahead of the width-less one would make the
-    motivating rewrite report the input it is actually about, and no figure
-    moves either way, since all three throw today and the suite is 1005 green
-    before and after. `BORDER_FORMS`, the `/cannot resolve/` match and the
-    `borderWidth` docstring all stay as they are - the docstring's claim that
-    the refusal cases "pin the path all three take" is true as written. The
-    `CHANGELOG` entry for 0.16.27 carried the same claim and has already been
-    corrected, so this is the one place left stating it.
+- [ ] Refusal Case Order 1
+  - **Issue**: the comment this turn rewrote over the refusal loop,
+    `test/docs-site.test.mjs:1328-1357`, closes its first paragraph "What they
+    do is pin the inputs those two paragraphs cite; they are not what a run
+    would see fail", and opens its second with "Hence the order below" - the
+    order that puts those same two entries first precisely so "that rewrite
+    reports a missing exception against `border: solid 1px red`". After the
+    reorder they are exactly what a run would see fail, so the two paragraphs of
+    one comment say opposite things about the three lines directly beneath them.
+    Verified by making the rewrite the comment names, taking a `var()` as well
+    so `BORDER_FORMS` passes whole: with the shipped order the run fails
+    "Missing expected exception: a shorthand leading with its style over a 1px
+    width", which is `{ border: 'solid 1px red' }`, one of the two; with the
+    width-less entry moved back in front of them it fails instead on "a border
+    stating only a style and a colour" by message mismatch, which is the state
+    the first paragraph describes. Both at `test/docs-site.test.mjs:1363`. A
+    reader who stops at the first paragraph, or who reads it against the loop
+    under it, takes away the reverse of what the block now does - the same kind
+    of fault as the claim 0.16.28 was opened to correct. Narrower, in the same
+    paragraph: "that entry reaches no width key by any of the four routes" is
+    true of the rewrite and not of the code. Today `{ 'border-top': 'solid red'
+    }` does reach a width key - `border-top` by the second route, whose leading
+    token `borderWidth` hands to `px` - and is refused there with "cannot
+    resolve", which is why that case passes. The `CHANGELOG` says the same thing
+    under an explicit "Verified by making the rewrite:"; the comment has no such
+    anchor.
+  - **Goal**: scope the first paragraph to the order it describes, or drop the
+    clause. What is true after the reorder is that the two out-of-order
+    shorthands are both the inputs the two readers' comments cite and what a run
+    under that rewrite now reports against; the width-less entry is what
+    reported before 0.16.28, and the reorder is what moved it. Anchor "reaches
+    no width key by any of the four routes" to the rewrite the way the
+    `CHANGELOG` does. Change no code: `BORDER_FORMS`, the three entries' order,
+    the `/cannot resolve/` match and both border readers' docstrings stay as
+    they are, and the suite stays 1005 green with no figure in the block moving.
+    The `CHANGELOG` entry for 0.16.28 carried the same clause and has already
+    been corrected in place, so the comment is the one place left stating it.
   - From: Code Review Override - the new refusal cases' comment says the suite was blind to a rewrite it was already catching
 
 ## Quick Wins
@@ -86,50 +84,8 @@ assertions stay in `test/`.
 Finished items, archived from `## Current` with the `From:` line recording
 the roadmap section each one came from.
 
-> 284 earlier items in `TODO-archive.md`, newest last.
+> 285 earlier items in `TODO-archive.md`, newest last.
 
-- [x] **Border Style Gate**: A `border-top` or `border-bottom` is drawn height `framing` does not count
-  - **Issue**: `framing` at `test/docs-site.test.mjs:873-878` reads padding
-    through the longhand where one is stated and the shorthand otherwise, and
-    reads the border through `borderWidth(decl.border ?? '0')` and nothing else.
-    So a `border-top` or `border-bottom` longhand is drawn height no box read
-    through `framing` counts, which is every box in the bar's height sum: the
-    bar's own, each of the three children, each control, and the menu's list
-    item. The walk already knows this for one box and works around it by hand -
-    `barIn` reads the nav's own `border-bottom` through `borderWidth` at
-    1533-1538 with the comment "a longhand `framing` does not take" - and nothing
-    covers the rest. Verified on an otherwise unchanged sheet, each alone, all 23
-    cases in `test/docs-site.test.mjs` green: `.nav-bar { border-top: 8px solid
-    red }` leaves the wide walk reporting 60px against the 60px `--bar` declares
-    while `.nav` draws 68px, exactly the 68px `--clear` resolves to, so the `--s2`
-    gap picked to sit under the bar is gone and an anchored heading lands flush
-    against it; `.menu a { border-top: 8px solid red }` takes the entry to a 50px
-    box and the bar to the same 68px; `.brand { border-bottom: 20px solid red }`
-    makes the brand the tallest child at 44px against the menu's 42px and draws
-    62px; and `.menu > li { border-top: 2px solid red }` is the one form of the
-    list item's box that 0.16.24 did not close, for this reason. `border-width` is
-    the same hole by a second route - it sets no `border` key at all, so the
-    `?? '0'` answers for it - and
-    `.nav-bar { border-width: 8px 0; border-style: solid }` draws 16px of bar
-    nothing counts with the same 23 cases green.
-  - **Goal**: read the block and inline border of a box the way its padding is
-    already read - the per-side longhand where one is stated, then `border-width`,
-    then the `border` shorthand - so `framing` answers for the same set of forms
-    on both halves of what it sums. The shared helper is the place, since the
-    nav's hand-read `border-bottom` exists only because the helper could not take
-    it and should collapse back into it once it can. One thing has to be settled
-    first and is why this is not a one-line change: `declIn` and
-    `declarationsFor` fold declarations with `Object.assign`, which keeps a
-    longhand key and a shorthand key side by side, so a sheet stating `border-top:
-    8px` in one rule and `border: 1px solid` in a later one leaves a reader that
-    prefers the longhand answering 8px where a browser answers 1px. Decide whether
-    the resolver models a shorthand resetting the longhands it writes - which is
-    `test/page-style.mjs`, pinned by `test/page-style.test.mjs` - or whether
-    `framing` refuses a decl carrying both, and say which in the comment. The
-    figures every case asserts must not move: no box in the sheet states a border
-    longhand on the block axis today, and the nav's `border-bottom` is the one
-    longhand read at all.
-  - From: Code Review Override - the border longhand framing does not take
 - [x] Border Style Gate 1
   - **Issue**: `framing` at `test/docs-site.test.mjs:937-965` now reads a border
     width from four routes, and counts every one of them whether or not the box
@@ -264,3 +220,43 @@ the roadmap section each one came from.
     figure, and the comments need no further edit - this is the case that makes
     them true of the suite as well as of the code.
   - From: Code Review Override - the refusal the width reader's bargain rests on is pinned by nothing
+- [x] **Refusal Case Order**: The comment over the refusal block says the rewrite passed every case here
+  - **Issue**: the comment this turn wrote over the refusal loop,
+    `test/docs-site.test.mjs:1332-1340`, closes "so the one rewrite this bargain
+    exists to stop, a `borderWidth` that found the first length-looking token
+    rather than the first token, would have answered 2px for a 1px border in
+    silence and passed every case here". It would not have passed every case
+    here, and the `TODO` item this turn worked said so in as many words: "The
+    existing refusal does catch the likeliest rewrite ... `framing` would throw
+    its own 'does not resolve' message against that case's `/cannot resolve/`".
+    Verified by making the rewrite. Taken literally - the first token matching a
+    number and a unit - it fails earlier still, at `BORDER_FORMS`' `{ border:
+    'var(--s2) solid red' }`, which is 16px through a token no length pattern
+    matches; so the form the claim has to be tested against also takes a `var()`
+    and `thin`/`medium`/`thick`, and with that one `BORDER_FORMS` passes whole.
+    The test then fails at `test/docs-site.test.mjs:1342`, the width-less
+    `{ 'border-top': 'solid red' }` the block already held: the rewrite leaves
+    that side no width of any kind, so `framing` throws its own "does not
+    resolve" where the case matches `/cannot resolve/`, and `assert.throws`
+    fails on the message. The two new entries never run at all - they sit behind
+    the width-less one in the same loop, and the runner stops a test at its
+    first failed assertion. With that entry dropped, both do answer 2 for a 1px
+    border in silence, which is the half of the claim that holds. So the comment
+    tells a later reader the suite before 0.16.27 said nothing about this
+    rewrite, when what it said was the right failure under a misleading name,
+    and it credits the two cases with reporting a failure they are behind.
+  - **Goal**: say what the cases hold and what they report, which are not the
+    same thing here. The comment should state that the rewrite was already
+    failing the width-less refusal by a message mismatch - a failure that names
+    the `border-style` route rather than the shorthand now answering 2px - and
+    that the two new entries pin the inputs both readers' comments cite rather
+    than being what a run would see fail. Weigh the ordering while it is open:
+    the two out-of-order entries ahead of the width-less one would make the
+    motivating rewrite report the input it is actually about, and no figure
+    moves either way, since all three throw today and the suite is 1005 green
+    before and after. `BORDER_FORMS`, the `/cannot resolve/` match and the
+    `borderWidth` docstring all stay as they are - the docstring's claim that
+    the refusal cases "pin the path all three take" is true as written. The
+    `CHANGELOG` entry for 0.16.27 carried the same claim and has already been
+    corrected, so this is the one place left stating it.
+  - From: Code Review Override - the new refusal cases' comment says the suite was blind to a rewrite it was already catching
