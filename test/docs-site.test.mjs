@@ -1333,15 +1333,32 @@ test('docs: framing reads a border in every form the sheet may state one', () =>
   // does state a width, and they are the cases both border readers' comments
   // rest on: `borderWidth` takes the leading token, so `border: solid 1px red`
   // hands it a style and `border: red 1px solid` hands it a colour, and neither
-  // of those is a length. Until 0.16.27 the refusal covered only the width-less
-  // forms, every one of which is width-first or width-less and none of them out
-  // of order - so the one rewrite this bargain exists to stop, a `borderWidth`
-  // that found the first length-looking token rather than the first token, would
-  // have answered 2px for a 1px border in silence and passed every case here.
+  // of those is a length. What they do is pin the inputs those two paragraphs
+  // cite; they are not what a run would see fail. The rewrite this bargain
+  // exists to stop - a `borderWidth` that found the first length-looking token
+  // rather than the first token - was already failing this block before 0.16.27
+  // added them, and failing on the width-less entry: that entry reaches no width
+  // key by any of the four routes, so `framing` throws its own `does not
+  // resolve` where this loop matches `/cannot resolve/`, and `assert.throws`
+  // fails on the message rather than on a missing exception. What the run
+  // reports is a `border-top-style` stated with no width, which is the right
+  // failure under the wrong name: nothing in it says a shorthand has started
+  // answering 2px for a 1px border. Taken at its most literal that rewrite never
+  // reaches this block at all, since `BORDER_FORMS`' `border: var(--s2) solid
+  // red` is 16px through a token no length pattern matches - so the form worth
+  // holding the bargain against takes a `var()` and `thin`/`medium`/`thick` too,
+  // and with that much `BORDER_FORMS` passes whole.
+  //
+  // Hence the order below. With the two out-of-order shorthands ahead of the
+  // width-less one, that rewrite reports a missing exception against `border:
+  // solid 1px red`, the input it is actually about, instead of a message
+  // mismatch against an input it still reads correctly. No figure moves either
+  // way: all three throw today, and the suite is 1005 green before the reorder
+  // and after it.
   for (const [what, decl] of [
-    ['a border stating only a style and a colour', { 'border-top': 'solid red' }],
     ['a shorthand leading with its style over a 1px width', { border: 'solid 1px red' }],
     ['a shorthand leading with its colour over the same width', { border: 'red 1px solid' }],
+    ['a border stating only a style and a colour', { 'border-top': 'solid red' }],
   ]) {
     assert.throws(
       () => framing(decl, what),
