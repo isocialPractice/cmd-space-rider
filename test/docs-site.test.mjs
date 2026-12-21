@@ -1333,28 +1333,36 @@ test('docs: framing reads a border in every form the sheet may state one', () =>
   // does state a width, and they are the cases both border readers' comments
   // rest on: `borderWidth` takes the leading token, so `border: solid 1px red`
   // hands it a style and `border: red 1px solid` hands it a colour, and neither
-  // of those is a length. What they do is pin the inputs those two paragraphs
-  // cite; they are not what a run would see fail. The rewrite this bargain
-  // exists to stop - a `borderWidth` that found the first length-looking token
-  // rather than the first token - was already failing this block before 0.16.27
-  // added them, and failing on the width-less entry: that entry reaches no width
-  // key by any of the four routes, so `framing` throws its own `does not
-  // resolve` where this loop matches `/cannot resolve/`, and `assert.throws`
-  // fails on the message rather than on a missing exception. What the run
-  // reports is a `border-top-style` stated with no width, which is the right
-  // failure under the wrong name: nothing in it says a shorthand has started
-  // answering 2px for a 1px border. Taken at its most literal that rewrite never
-  // reaches this block at all, since `BORDER_FORMS`' `border: var(--s2) solid
-  // red` is 16px through a token no length pattern matches - so the form worth
-  // holding the bargain against takes a `var()` and `thin`/`medium`/`thick` too,
-  // and with that much `BORDER_FORMS` passes whole.
+  // of those is a length. What they pin is the inputs those two paragraphs cite.
   //
-  // Hence the order below. With the two out-of-order shorthands ahead of the
-  // width-less one, that rewrite reports a missing exception against `border:
-  // solid 1px red`, the input it is actually about, instead of a message
-  // mismatch against an input it still reads correctly. No figure moves either
-  // way: all three throw today, and the suite is 1005 green before the reorder
-  // and after it.
+  // The rewrite this bargain exists to stop is a `borderWidth` that found the
+  // first length-looking token rather than the first token, and it does two
+  // different things to the three entries below. On the two out-of-order ones it
+  // answers 2 for a 1px border in silence, which is the whole of what they are
+  // here for. On the width-less one it leaves the side no width at all - and
+  // that is the rewrite's reading rather than this reader's: `border-top: solid
+  // red` holds no length, so under that rewrite no route reaches a width key for
+  // it and `framing` throws its own `does not resolve` where this loop matches
+  // `/cannot resolve/`, failing on the message rather than on a missing
+  // exception. As the reader stands, that entry does reach a width key, by the
+  // second route - `borderWidth` hands `px` the token `solid`, which is refused
+  // there with `cannot resolve` - and that is why it passes as written. Taken at
+  // its most literal the rewrite never reaches this block at all, since
+  // `BORDER_FORMS`' `border: var(--s2) solid red` is 16px through a token no
+  // length pattern matches; so the form worth holding the bargain against takes
+  // a `var()` and `thin`/`medium`/`thick` too, and with that much
+  // `BORDER_FORMS` passes whole.
+  //
+  // Hence the order below. The runner stops a test at its first failed
+  // assertion, so whichever of the three runs first is the one a run sees fail.
+  // Before 0.16.28 that was the width-less entry, reporting a `border-top-style`
+  // stated with no width - the right rewrite under the wrong name, saying
+  // nothing about a shorthand that has started answering 2px for a 1px border -
+  // while the two out-of-order entries sat behind it holding the claim rather
+  // than reporting it. With them ahead of it the run reports a missing exception
+  // against `border: solid 1px red`, the input the bargain is actually about.
+  // Verified both ways. No figure moves either way: all three throw today, and
+  // the suite is 1005 green before the reorder and after it.
   for (const [what, decl] of [
     ['a shorthand leading with its style over a 1px width', { border: 'solid 1px red' }],
     ['a shorthand leading with its colour over the same width', { border: 'red 1px solid' }],
